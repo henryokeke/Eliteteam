@@ -1,8 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { signInWithPopup, signOut, type User } from 'firebase/auth';
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import {
   Activity,
   Calendar,
+  Eye,
+  EyeOff,
   FileText,
   FolderKanban,
   Home,
@@ -41,8 +50,39 @@ import {
   seedInitialContent,
   type AdminBundle,
 } from '../lib/cms';
-import { auth, googleProvider } from '../lib/firebase';
+import { auth } from '../lib/firebase';
 import { formatTimestamp } from '../lib/validation';
+
+type AuthMode = 'signin' | 'signup' | 'reset';
+
+function getFriendlyAuthError(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : '';
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Incorrect email or password. If this is your first time, choose "First time? Create password".';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/email-already-in-use':
+      return 'An account already exists for this email. Sign in with your password or reset it below.';
+    case 'auth/weak-password':
+      return 'Please use a password of at least 6 characters.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/operation-not-allowed':
+      return 'Email/Password sign-in is not yet enabled in Firebase Console (Authentication → Sign-in method → Email/Password).';
+    case 'auth/network-request-failed':
+      return 'Network error. Please check your internet connection and try again.';
+    default:
+      return err instanceof Error
+        ? err.message
+        : 'Sign-in could not be completed. Please try again.';
+  }
+}
 
 type AdminTab =
   | 'overview'
@@ -93,6 +133,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [bundle, setBundle] = useState<AdminBundle | null>(null);
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [authInfo, setAuthInfo] = useState('');
+  const [authMode, setAuthMode] = useState<AuthMode>('signin');
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
   const [seeding, setSeeding] = useState(false);
 
@@ -136,14 +182,82 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     };
   }, [authReady, user, loadData]);
 
-  const handleSignIn = async () => {
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setAuthError('');
+    setAuthInfo('');
+    const cleanEmail = emailInput.trim();
+    if (!cleanEmail) {
+      setAuthError('Please enter your email address.');
+      return;
+    }
+
+    setAuthBusy(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      if (authMode === 'reset') {
+        await sendPasswordResetEmail(auth, cleanEmail);
+        setAuthInfo('Password reset link sent. Check your inbox (and spam folder).');
+        return;
+      }
+
+      if (passwordInput.length < 6) {
+        setAuthError('Password must be at least 6 characters.');
+        return;
+      }
+
+      if (authMode === 'signup') {
+        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, passwordInput);
+        await sendEmailVerification(cred.user);
+        setAuthInfo(
+          'Account created. We sent a verification link to your email — click it, then return here to continue.',
+        );
+        return;
+      }
+
+      await signInWithEmailAndPassword(auth, cleanEmail, passwordInput);
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Sign-in could not be completed. Please try again.',
-      );
+      setAuthError(getFriendlyAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!auth.currentUser) return;
+    setAuthError('');
+    setAuthInfo('');
+    setAuthBusy(true);
+    try {
+      await sendEmailVerification(auth.currentUser);
+      setAuthInfo('Verification link sent again. Check your inbox (and spam folder).');
+    } catch (err) {
+      setAuthError(getFriendlyAuthError(err));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleCheckVerification = async () => {
+    if (!auth.currentUser) return;
+    setAuthError('');
+    setAuthInfo('');
+    setAuthBusy(true);
+    try {
+      await auth.currentUser.reload();
+      await auth.currentUser.getIdToken(true);
+      if (!auth.currentUser.emailVerified) {
+        setAuthError('Your email is not verified yet. Open the link we emailed you and try again.');
+        return;
+      }
+      const ok = await checkIsAdminUser();
+      setIsAdmin(ok);
+      if (ok) {
+        await loadData();
+      }
+    } catch (err) {
+      setAuthError(getFriendlyAuthError(err));
+    } finally {
+      setAuthBusy(false);
     }
   };
 
@@ -151,6 +265,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     await signOut(auth);
     setBundle(null);
     setIsAdmin(false);
+    setAuthError('');
+    setAuthInfo('');
+    setPasswordInput('');
   };
 
   const handleSeed = async () => {
@@ -176,21 +293,34 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   }
 
   if (!user || !isAdmin) {
+    const needsVerification = Boolean(user && !user.emailVerified);
     return (
       <div className="min-h-screen bg-[#050914] hero-radial flex items-center justify-center p-6">
-        <div className="glass-panel max-w-md w-full rounded-xl p-8 text-center space-y-6">
+        <div className="glass-panel max-w-md w-full rounded-xl p-8 space-y-6">
           <div className="flex justify-center">
             <BrandLogo />
           </div>
-          <div>
+          <div className="text-center">
             <h1 className="text-2xl font-bold text-white mb-2">Founder Administration Portal</h1>
             <p className="text-sm text-slate-300 leading-relaxed">
-              Sign in with an authorized, verified Founder Google account to manage Elite Team
-              content, media, team profiles, events, and applications.
+              {needsVerification
+                ? 'Verify your email address to finish unlocking the Founder Portal.'
+                : authMode === 'signup'
+                  ? 'Create your password with an authorized founder email address.'
+                  : authMode === 'reset'
+                    ? 'Enter your founder email to receive a password reset link.'
+                    : 'Sign in with your authorized email and password to manage Elite Team.'}
             </p>
           </div>
 
-          {user && !isAdmin && (
+          {needsVerification && user && (
+            <div className="p-3.5 rounded-lg bg-cyan-500/10 border border-cyan-500/40 text-xs text-cyan-100 leading-relaxed">
+              Signed in as <strong>{user.email}</strong>. Click the verification link sent to your
+              email inbox (check spam if needed), then tap <strong>I&apos;ve Verified — Continue</strong>.
+            </div>
+          )}
+
+          {user && !needsVerification && !isAdmin && (
             <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/40 text-xs text-amber-200 text-left">
               Signed in as <strong>{user.email}</strong>, which does not currently have Founder
               Admin authorization. Contact an existing founder to register your UID (
@@ -198,22 +328,142 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             </div>
           )}
 
+          {authInfo && (
+            <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/40 text-xs text-emerald-200 leading-relaxed">
+              {authInfo}
+            </div>
+          )}
+
           {authError && (
-            <div className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/40 text-xs text-red-200">
+            <div className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/40 text-xs text-red-200 leading-relaxed">
               {authError}
             </div>
           )}
 
-          <div className="space-y-3">
-            {!user ? (
+          {!user ? (
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="admin-email" className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Email Address
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none"
+                />
+              </div>
+
+              {authMode !== 'reset' && (
+                <div>
+                  <label htmlFor="admin-password" className="block text-xs font-medium text-slate-300 mb-1.5">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="admin-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
+                      required
+                      minLength={6}
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder={authMode === 'signup' ? 'Choose a password (6+ chars)' : 'Enter password'}
+                      className="w-full pl-3.5 pr-10 py-2.5 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <button
-                type="button"
-                onClick={handleSignIn}
-                className="w-full py-3 px-5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-colors cursor-pointer"
+                type="submit"
+                disabled={authBusy}
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-colors disabled:opacity-60 cursor-pointer"
               >
-                Sign In with Google
+                {authBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+                {authMode === 'signup'
+                  ? 'Create Founder Account'
+                  : authMode === 'reset'
+                    ? 'Send Reset Link'
+                    : 'Sign In'}
               </button>
-            ) : (
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+                {authMode === 'signin' ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('signup');
+                        setAuthError('');
+                        setAuthInfo('');
+                      }}
+                      className="text-cyan-300 hover:text-white transition-colors cursor-pointer"
+                    >
+                      First time? Create password
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthMode('reset');
+                        setAuthError('');
+                        setAuthInfo('');
+                      }}
+                      className="hover:text-white transition-colors cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('signin');
+                      setAuthError('');
+                      setAuthInfo('');
+                    }}
+                    className="text-cyan-300 hover:text-white transition-colors cursor-pointer"
+                  >
+                    ← Back to Sign In
+                  </button>
+                )}
+              </div>
+            </form>
+          ) : (
+            <div className="space-y-3">
+              {needsVerification && (
+                <>
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={handleCheckVerification}
+                    className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-colors disabled:opacity-60 cursor-pointer"
+                  >
+                    {authBusy && <Loader2 className="w-4 h-4 animate-spin" />}
+                    I&apos;ve Verified — Continue
+                  </button>
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={handleResendVerification}
+                    className="w-full py-2.5 px-5 rounded-lg border border-cyan-500/40 hover:border-cyan-400 text-cyan-200 text-xs font-medium transition-colors disabled:opacity-60 cursor-pointer"
+                  >
+                    Resend Verification Email
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={handleSignOut}
@@ -221,15 +471,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               >
                 Sign Out and Switch Account
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onNavigate('/')}
-              className="w-full py-2.5 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
-            >
-              ← Return to Public Website
-            </button>
-          </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className="w-full py-2 text-xs text-slate-400 hover:text-white transition-colors cursor-pointer text-center"
+          >
+            ← Return to Public Website
+          </button>
         </div>
       </div>
     );
