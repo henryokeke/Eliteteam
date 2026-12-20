@@ -1,0 +1,378 @@
+{
+  "entities": {
+    "SiteContentHome": {
+      "title": "SiteContentHome",
+      "description": "Editable homepage copy, mission, vision, values, focus areas, and partners.",
+      "type": "object",
+      "properties": {
+        "headline": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subheadline": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "intro": { "type": "string", "minLength": 1, "maxLength": 1600 },
+        "missionTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "missionText": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "visionTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "visionText": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "heroImageUrl": { "type": "string", "maxLength": 500 },
+        "coreValues": { "type": "array", "description": "Up to 10 core value statements" },
+        "focusAreas": { "type": "array", "description": "Up to 12 focus area titles" },
+        "partners": { "type": "array", "description": "Up to 16 partner names" },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "headline",
+        "subheadline",
+        "intro",
+        "missionTitle",
+        "missionText",
+        "visionTitle",
+        "visionText",
+        "heroImageUrl",
+        "coreValues",
+        "focusAreas",
+        "partners",
+        "published",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "SiteContentAbout": {
+      "title": "SiteContentAbout",
+      "description": "Editable About Us page content.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subtitle": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "overview": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "story": { "type": "string", "maxLength": 3000 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "principles": { "type": "array", "description": "Up to 10 guiding principles" },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "overview",
+        "story",
+        "imageUrl",
+        "principles",
+        "published",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "SiteContentContact": {
+      "title": "SiteContentContact",
+      "description": "Editable contact information and social media links.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "location": { "type": "string", "maxLength": 240 },
+        "officeHours": { "type": "string", "maxLength": 160 },
+        "socialGithub": { "type": "string", "maxLength": 300 },
+        "socialLinkedin": { "type": "string", "maxLength": 300 },
+        "socialTwitter": { "type": "string", "maxLength": 300 },
+        "socialYoutube": { "type": "string", "maxLength": 300 },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "email",
+        "phone",
+        "location",
+        "officeHours",
+        "socialGithub",
+        "socialLinkedin",
+        "socialTwitter",
+        "socialYoutube",
+        "published",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "CustomSection": {
+      "title": "CustomSection",
+      "description": "Founder-managed modular sections displayed on public pages.",
+      "type": "object",
+      "properties": {
+        "page": { "type": "string", "enum": ["home", "about", "impact"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subtitle": { "type": "string", "maxLength": 320 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "order": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["page", "title", "subtitle", "body", "imageUrl", "order", "published", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Team member profile displayed on Our Team page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "responsibilities": { "type": "string", "maxLength": 600 },
+        "bio": { "type": "string", "maxLength": 2000 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "linkedinUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "githubUrl": { "type": "string", "maxLength": 300 },
+        "twitterUrl": { "type": "string", "maxLength": 300 },
+        "order": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["name", "role", "responsibilities", "bio", "photoUrl", "linkedinUrl", "githubUrl", "twitterUrl", "order", "published", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Research or technology project managed by Elite Team.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["planning", "in_progress", "completed", "archived"] },
+        "progress": { "type": "integer" },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "repoUrl": { "type": "string", "maxLength": 300 },
+        "featured": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["title", "summary", "description", "category", "status", "progress", "imageUrl", "videoUrl", "repoUrl", "featured", "published", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Initiative": {
+      "title": "Initiative",
+      "description": "Community initiative or thematic program.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "focusArea": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["active", "upcoming", "completed"] },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "order": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["title", "summary", "description", "focusArea", "status", "imageUrl", "order", "published", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "News article or official community announcement.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "excerpt": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 12000 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "publishedDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["title", "excerpt", "content", "category", "imageUrl", "authorName", "publishedDate", "status", "published", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Upcoming or past event with poster and optional post-event report.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 5000 },
+        "eventDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "eventTime": { "type": "string", "maxLength": 60 },
+        "venue": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "posterUrl": { "type": "string", "maxLength": 500 },
+        "reportText": { "type": "string", "maxLength": 5000 },
+        "status": { "type": "string", "enum": ["upcoming", "past", "draft"] },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["title", "summary", "description", "eventDate", "eventTime", "venue", "posterUrl", "reportText", "status", "published", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "ImpactMetric": {
+      "title": "ImpactMetric",
+      "description": "Founder-verified community impact indicator displayed on Our Impact.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "value": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "unit": { "type": "string", "maxLength": 60 },
+        "context": { "type": "string", "maxLength": 400 },
+        "period": { "type": "string", "maxLength": 80 },
+        "order": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["label", "value", "unit", "context", "period", "order", "published", "updatedAt", "updatedBy"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Metadata for uploaded images and videos managed in the admin Media Library.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 600 },
+        "category": { "type": "string", "enum": ["hero", "projects", "initiatives", "team", "news", "events", "general"] },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "sizeBytes": { "type": "integer" },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uploadedByEmail": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category", "mediaType", "mimeType", "fileName", "url", "sizeBytes", "uploadedBy", "uploadedByEmail", "createdAt", "updatedAt"]
+    },
+    "MembershipApplication": {
+      "title": "MembershipApplication",
+      "description": "Confidential applicant record submitted through Join Us page.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "areaOfInterest": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "skills": { "type": "string", "minLength": 2, "maxLength": 1500 },
+        "motivation": { "type": "string", "minLength": 10, "maxLength": 2500 },
+        "status": { "type": "string", "enum": ["new", "under_review", "accepted", "archived"] },
+        "adminNotes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "phone", "location", "areaOfInterest", "skills", "motivation", "status", "adminNotes", "createdAt", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Confidential inquiry submitted via Contact Us page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "message": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["unread", "read", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Founder Admin identity record for multi-founder RBAC.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "role": { "type": "string", "enum": ["founder_admin"] },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "addedBy", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Append-only audit trail of administrative changes.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "entityType", "entityId", "summary", "actorUid", "actorEmail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/siteContent/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContentHome" },
+      "description": "Public website copy documents (home, about, contact)."
+    },
+    "/customSections/{sectionId}": {
+      "schema": { "$ref": "#/entities/CustomSection" },
+      "description": "Dynamic sections created or removed by founders."
+    },
+    "/team/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "Team member profiles."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Published and draft projects."
+    },
+    "/initiatives/{initiativeId}": {
+      "schema": { "$ref": "#/entities/Initiative" },
+      "description": "Community initiatives and programs."
+    },
+    "/news/{articleId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "News articles and announcements."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Upcoming and past events."
+    },
+    "/impactMetrics/{metricId}": {
+      "schema": { "$ref": "#/entities/ImpactMetric" },
+      "description": "Community impact metrics managed by founders."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Admin-only media library catalog."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/MembershipApplication" },
+      "description": "Confidential membership applications (create-only for public, admin-only read/manage)."
+    },
+    "/contactMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/ContactMessage" },
+      "description": "Confidential contact inquiries (create-only for public, admin-only read/manage)."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized Founder Admin registry."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable administrative activity log."
+    }
+  }
+}

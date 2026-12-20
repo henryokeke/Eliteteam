@@ -1,0 +1,6 @@
+{
+  "name": "Elite Team",
+  "description": "Youth-led technology and innovation community platform and founder content management system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
