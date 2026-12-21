@@ -303,7 +303,7 @@
         "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["uid", "email", "displayName", "role", "addedBy", "createdAt"]
+      "required": ["email", "displayName", "role", "addedBy", "createdAt"]
     },
     "ActivityLog": {
       "title": "ActivityLog",
@@ -366,9 +366,9 @@
       "schema": { "$ref": "#/entities/ContactMessage" },
       "description": "Confidential contact inquiries (create-only for public, admin-only read/manage)."
     },
-    "/admins/{uid}": {
+    "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Authorized Founder Admin registry."
+      "description": "Authorized Founder Admin registry keyed by verified lowercase email (or legacy Auth UID)."
     },
     "/activityLogs/{logId}": {
       "schema": { "$ref": "#/entities/ActivityLog" },

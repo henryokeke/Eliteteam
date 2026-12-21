@@ -173,6 +173,34 @@ export const FOUNDER_CONTACT_DEFAULTS: Record<
     phone: '07071629546',
     linkedinUrl: 'https://www.linkedin.com/in/ifeanyi-o-486184200/',
   },
+  'uba esther': {
+    email: 'ubaesther2020@gmail.com',
+    phone: '08068216608',
+    linkedinUrl: 'https://www.linkedin.com/in/esther-uba-700181258?trk=contact-info',
+  },
+  'okoye onyinye': {
+    email: 'okoyeonyinye1200@gmail.com',
+    phone: '09166270967',
+    linkedinUrl:
+      'https://www.linkedin.com/in/onyinye-okoye-902826317?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+  },
+  'uchechukwu abaekwue': {
+    email: 'Abaekwuee@gmail.com',
+    phone: '07064292557',
+    linkedinUrl: 'https://www.linkedin.com/in/uchechukwu-abaekwue-a715bb211',
+  },
+  'chioma ughagwu': {
+    email: 'chiomaughagwu8@gmail.com',
+    phone: '07043752855',
+    linkedinUrl:
+      'https://www.linkedin.com/in/chioma-ughagwu-048a5a370?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+  },
+  'godson chukwuebuka': {
+    email: 'godsonprinceekwensi@gmail.com',
+    phone: '08100007296',
+    linkedinUrl:
+      'https://www.linkedin.com/in/godson-prince-ekwensi-35498541a?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+  },
 };
 
 export function getDefaultTeamContact(name: string) {
@@ -219,7 +247,11 @@ export const SEED_TEAM: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt' | 'upd
     responsibilities: 'Official documentation, governance records, meeting minutes, and internal communications.',
     bio: 'Secretary of Elite Team. Edit biography or upload a custom photo anytime in the Admin Team Management panel.',
     photoUrl: FOUNDER_PORTRAITS['uba esther'],
-    linkedinUrl: '',
+    email: 'ubaesther2020@gmail.com',
+    phone: '08068216608',
+    linkedinUrl: 'https://www.linkedin.com/in/esther-uba-700181258?trk=contact-info',
+    facebookUrl: '',
+    instagramUrl: '',
     githubUrl: '',
     twitterUrl: '',
     order: 3,
@@ -231,7 +263,12 @@ export const SEED_TEAM: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt' | 'upd
     responsibilities: 'Secretarial support, correspondence tracking, and administrative continuity.',
     bio: 'Assisting Secretary of Elite Team. Edit biography or upload a custom photo anytime in the Admin Team Management panel.',
     photoUrl: FOUNDER_PORTRAITS['okoye onyinye'],
-    linkedinUrl: '',
+    email: 'okoyeonyinye1200@gmail.com',
+    phone: '09166270967',
+    linkedinUrl:
+      'https://www.linkedin.com/in/onyinye-okoye-902826317?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+    facebookUrl: '',
+    instagramUrl: '',
     githubUrl: '',
     twitterUrl: '',
     order: 4,
@@ -243,7 +280,11 @@ export const SEED_TEAM: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt' | 'upd
     responsibilities: 'Coordinating team operations, program delivery timelines, and volunteer logistics.',
     bio: 'Managerial Team Lead at Elite Team. Edit biography or upload a custom photo anytime in the Admin Team Management panel.',
     photoUrl: FOUNDER_PORTRAITS['uchechukwu abaekwue'],
-    linkedinUrl: '',
+    email: 'Abaekwuee@gmail.com',
+    phone: '07064292557',
+    linkedinUrl: 'https://www.linkedin.com/in/uchechukwu-abaekwue-a715bb211',
+    facebookUrl: '',
+    instagramUrl: '',
     githubUrl: '',
     twitterUrl: '',
     order: 5,
@@ -255,7 +296,12 @@ export const SEED_TEAM: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt' | 'upd
     responsibilities: 'Supporting managerial planning, team alignment, and outreach execution.',
     bio: 'Assistant Managerial Team Lead at Elite Team. Edit biography or upload a custom photo anytime in the Admin Team Management panel.',
     photoUrl: FOUNDER_PORTRAITS['chioma ughagwu'],
-    linkedinUrl: '',
+    email: 'chiomaughagwu8@gmail.com',
+    phone: '07043752855',
+    linkedinUrl:
+      'https://www.linkedin.com/in/chioma-ughagwu-048a5a370?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+    facebookUrl: '',
+    instagramUrl: '',
     githubUrl: '',
     twitterUrl: '',
     order: 6,
@@ -303,7 +349,12 @@ export const SEED_TEAM: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt' | 'upd
     responsibilities: 'Visual documentation, outreach photography, media production, and digital storytelling.',
     bio: 'Media Team contributor at Elite Team. Edit biography or upload a custom photo anytime in the Admin Team Management panel.',
     photoUrl: FOUNDER_PORTRAITS['godson chukwuebuka'],
-    linkedinUrl: '',
+    email: 'godsonprinceekwensi@gmail.com',
+    phone: '08100007296',
+    linkedinUrl:
+      'https://www.linkedin.com/in/godson-prince-ekwensi-35498541a?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+    facebookUrl: '',
+    instagramUrl: '',
     githubUrl: '',
     twitterUrl: '',
     order: 10,

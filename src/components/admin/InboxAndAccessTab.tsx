@@ -6,7 +6,7 @@ import {
   updateApplicationStatus,
   updateMessageStatus,
 } from '../../lib/cms';
-import { BOOTSTRAPPED_ADMIN_EMAIL } from '../../lib/firebase';
+import { BOOTSTRAPPED_ADMIN_EMAILS } from '../../lib/firebase';
 import type {
   ActivityLog,
   AdminUserRecord,
@@ -216,21 +216,27 @@ export const FounderAccessTab: React.FC<{
   onRefresh: () => Promise<void>;
   notify: (msg: string, type?: 'success' | 'error') => void;
 }> = ({ admins, onRefresh, notify }) => {
-  const [uid, setUid] = useState('');
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalized = email.trim().toLowerCase();
+    if (
+      BOOTSTRAPPED_ADMIN_EMAILS.some((b) => b.toLowerCase() === normalized) ||
+      admins.some((a) => a.email.toLowerCase() === normalized)
+    ) {
+      notify('That email address already has Founder Admin access.', 'error');
+      return;
+    }
     try {
-      await addAuthorizedAdmin(uid, email, displayName);
-      setUid('');
+      await addAuthorizedAdmin(normalized, displayName);
       setEmail('');
       setDisplayName('');
       await onRefresh();
-      notify('Founder admin account registered.');
+      notify('Founder email authorized. They can now sign up at /admin using their own password.');
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Failed to register admin.', 'error');
+      notify(err instanceof Error ? err.message : 'Failed to authorize founder email.', 'error');
     }
   };
 
@@ -239,32 +245,26 @@ export const FounderAccessTab: React.FC<{
       <div className="glass-panel rounded-xl p-6 space-y-2">
         <h2 className="text-base font-semibold text-white">Primary Founder Admin Access</h2>
         <p className="text-xs text-slate-400 leading-relaxed">
-          Authentication uses verified Google Sign-In sessions. To introduce individual founder
-          accounts later, register each founder&apos;s Firebase UID below and add their Google
-          email to <code className="text-cyan-300">FOUNDER_ADMIN_EMAILS</code> in environment
-          settings if they need media upload permissions.
+          Add any founder&apos;s email address below to authorize them—no UID required. Once added,
+          they visit <code className="text-cyan-300">/admin</code>, tap{' '}
+          <strong className="text-slate-200">&ldquo;First time? Create password&rdquo;</strong> to
+          set their own private password, verify the email link sent to their inbox, and sign in.
         </p>
         <p className="text-xs text-slate-300 pt-2">
-          Bootstrapped Founder Account:{' '}
-          <span className="text-cyan-300 font-medium">{BOOTSTRAPPED_ADMIN_EMAIL}</span>
+          Bootstrapped Founder Accounts:{' '}
+          <span className="text-cyan-300 font-medium">
+            {BOOTSTRAPPED_ADMIN_EMAILS.join(', ')}
+          </span>
         </p>
       </div>
 
       <form onSubmit={handleAdd} className="glass-panel rounded-xl p-6 space-y-4">
         <h3 className="text-sm font-semibold text-white">Authorize Additional Founder</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <input
-            type="text"
-            required
-            placeholder="Firebase Auth UID"
-            value={uid}
-            onChange={(e) => setUid(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs"
-          />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <input
             type="email"
             required
-            placeholder="Founder Google Email"
+            placeholder="Founder Email Address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs"
@@ -283,27 +283,26 @@ export const FounderAccessTab: React.FC<{
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg cursor-pointer"
         >
           <UserPlus className="w-3.5 h-3.5" />
-          Grant Founder Admin Access
+          Authorize Founder Email
         </button>
       </form>
 
       <div className="space-y-2">
         {admins.map((a) => (
-          <div key={a.id} className="glass-panel rounded-xl px-4 py-3 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-white">{a.displayName}</p>
-              <p className="text-xs text-slate-400">
-                {a.email} · UID: {a.uid}
-              </p>
+          <div key={a.id} className="glass-panel rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-white truncate">{a.displayName}</p>
+              <p className="text-xs text-slate-400 truncate">{a.email}</p>
             </div>
             <button
               type="button"
+              aria-label={`Revoke access for ${a.email}`}
               onClick={async () => {
                 await deleteEntityDoc('admins', a.id, a.email);
                 await onRefresh();
-                notify('Admin account revoked.');
+                notify('Founder access revoked.');
               }}
-              className="p-1.5 text-slate-400 hover:text-red-400 cursor-pointer"
+              className="p-1.5 text-slate-400 hover:text-red-400 shrink-0 cursor-pointer"
             >
               <Trash2 className="w-4 h-4" />
             </button>

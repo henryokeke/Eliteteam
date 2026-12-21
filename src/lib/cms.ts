@@ -26,7 +26,7 @@ import {
   SEED_TEAM,
 } from './defaults';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  BOOTSTRAPPED_ADMIN_EMAILS,
   OperationType,
   auth,
   db,
@@ -95,12 +95,16 @@ export async function logAdminActivity(
 export async function checkIsAdminUser(): Promise<boolean> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified || !user.email) return false;
-  if (user.email.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
+  const normalizedEmail = user.email.trim().toLowerCase();
+  if (BOOTSTRAPPED_ADMIN_EMAILS.some((e) => e.toLowerCase() === normalizedEmail)) {
     return true;
   }
   try {
-    const snap = await getDoc(doc(db, 'admins', user.uid));
-    return snap.exists();
+    const [byEmail, byUid] = await Promise.all([
+      getDoc(doc(db, 'admins', normalizedEmail)).catch(() => null),
+      getDoc(doc(db, 'admins', user.uid)).catch(() => null),
+    ]);
+    return Boolean(byEmail?.exists() || byUid?.exists());
   } catch {
     return false;
   }
@@ -787,22 +791,33 @@ export async function updateMessageStatus(id: string, status: MessageStatus, sub
   }
 }
 
-export async function addAuthorizedAdmin(uid: string, email: string, displayName: string) {
+export async function addAuthorizedAdmin(email: string, displayName: string) {
   const user = auth.currentUser;
   if (!user) throw new Error('Unauthorized');
-  const cleanUid = uid.trim();
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanName = displayName.trim();
+  if (!cleanEmail || !/^[^@/\s]+@[^@/\s]+\.[^@/\s]+$/.test(cleanEmail) || cleanEmail.length > 200) {
+    throw new Error('Please enter a valid email address.');
+  }
+  if (!cleanName) {
+    throw new Error('Please enter the founder’s full name.');
+  }
   try {
-    await setDoc(doc(db, 'admins', cleanUid), {
-      uid: cleanUid,
-      email: email.trim().toLowerCase(),
-      displayName: displayName.trim(),
+    await setDoc(doc(db, 'admins', cleanEmail), {
+      email: cleanEmail,
+      displayName: cleanName.slice(0, 140),
       role: 'founder_admin',
       addedBy: user.uid,
       createdAt: serverTimestamp(),
     });
-    await logAdminActivity('create', 'admins', cleanUid, `Granted founder admin access to ${email}`);
+    await logAdminActivity(
+      'create',
+      'admins',
+      cleanEmail.slice(0, 128),
+      `Granted founder admin access to ${cleanEmail}`,
+    );
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `admins/${cleanUid}`);
+    handleFirestoreError(error, OperationType.CREATE, `admins/${cleanEmail}`);
   }
 }
 

@@ -11,6 +11,10 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'ifeanyihenryokeke71@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAILS = [
+  'ifeanyihenryokeke71@gmail.com',
+  'eliteteamah@gmail.com',
+] as const;
 
 export enum OperationType {
   CREATE = 'create',

@@ -13,7 +13,9 @@ service cloud.firestore {
     }
 
     function isVerifiedEmail() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string;
     }
 
     function incoming() {
@@ -29,13 +31,18 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isVerifiedEmail() && request.auth.token.email == 'ifeanyihenryokeke71@gmail.com';
+      return isVerifiedEmail() && (
+        request.auth.token.email.lower() == 'ifeanyihenryokeke71@gmail.com' ||
+        request.auth.token.email.lower() == 'eliteteamah@gmail.com'
+      );
     }
 
     function isAdmin() {
       return isVerifiedEmail() && (
-        request.auth.token.email == 'ifeanyihenryokeke71@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        request.auth.token.email.lower() == 'ifeanyihenryokeke71@gmail.com' ||
+        request.auth.token.email.lower() == 'eliteteamah@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower()))
       );
     }
 
@@ -57,7 +64,11 @@ service cloud.firestore {
     }
 
     function isValidEmail(val) {
-      return val is string && val.size() >= 5 && val.size() <= 200 && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+      return val is string && val.size() >= 5 && val.size() <= 200 && val.matches('^[^@/\\s]+@[^@/\\s]+\\.[^@/\\s]+$');
+    }
+
+    function isValidAdminDocId(id) {
+      return isValidId(id) || isValidEmail(id);
     }
 
     function isValidDateStr(val) {
@@ -370,11 +381,15 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
-    function isValidAdminUser(data, uid) {
-      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'addedBy', 'createdAt']) &&
+    function isValidAdminUser(data, adminId) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'addedBy', 'createdAt']) &&
         data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'addedBy', 'createdAt']) &&
-        data.uid == uid &&
         isValidEmail(data.email) &&
+        data.email == data.email.lower() &&
+        (
+          (isValidEmail(adminId) && adminId == data.email && (!('uid' in data) || isOptionalStr(data.uid, 128))) ||
+          (isValidId(adminId) && ('uid' in data) && data.uid == adminId)
+        ) &&
         isNonEmptyStr(data.displayName, 1, 140) &&
         data.role == 'founder_admin' &&
         data.addedBy == request.auth.uid &&
@@ -519,13 +534,17 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(messageId) && isAdmin();
     }
 
-    // 12. Authorized Founder Admins Registry
-    match /admins/{uid} {
-      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+    // 12. Authorized Founder Admins Registry (keyed by verified lowercase email or legacy UID)
+    match /admins/{adminId} {
+      allow get: if isValidAdminDocId(adminId) && isSignedIn() && (
+        request.auth.uid == adminId ||
+        (isVerifiedEmail() && request.auth.token.email.lower() == adminId) ||
+        isAdmin()
+      );
       allow list: if isAdmin();
-      allow create: if isSignedIn() && isValidId(uid) && isValidAdminUser(incoming(), uid) && (isBootstrappedAdmin() || isAdmin());
+      allow create: if isSignedIn() && isValidAdminDocId(adminId) && isValidAdminUser(incoming(), adminId) && (isBootstrappedAdmin() || isAdmin());
       allow update: if false;
-      allow delete: if isSignedIn() && isValidId(uid) && isAdmin();
+      allow delete: if isSignedIn() && isValidAdminDocId(adminId) && isAdmin();
     }
 
     // 13. Immutable Administrative Activity Log

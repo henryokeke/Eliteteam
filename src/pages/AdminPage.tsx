@@ -323,8 +323,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           {user && !needsVerification && !isAdmin && (
             <div className="p-3.5 rounded-lg bg-amber-500/10 border border-amber-500/40 text-xs text-amber-200 text-left">
               Signed in as <strong>{user.email}</strong>, which does not currently have Founder
-              Admin authorization. Contact an existing founder to register your UID (
-              <span className="font-mono break-all">{user.uid}</span>).
+              Admin authorization. Ask an existing founder to add your email address under{' '}
+              <strong>Founder Access</strong>.
             </div>
           )}
 

@@ -221,7 +221,7 @@ export interface ContactMessage {
 
 export interface AdminUserRecord {
   id: string;
-  uid: string;
+  uid?: string;
   email: string;
   displayName: string;
   role: 'founder_admin';

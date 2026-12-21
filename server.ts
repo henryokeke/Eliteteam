@@ -28,10 +28,13 @@ if (getApps().length === 0) {
 
 const adminAuth = getAuth();
 
-const DEFAULT_ADMIN_EMAIL = 'ifeanyihenryokeke71@gmail.com';
+const DEFAULT_ADMIN_EMAILS = [
+  'ifeanyihenryokeke71@gmail.com',
+  'eliteteamah@gmail.com',
+];
 const ALLOWED_ADMIN_EMAILS = new Set(
   [
-    DEFAULT_ADMIN_EMAIL,
+    ...DEFAULT_ADMIN_EMAILS,
     ...(process.env.FOUNDER_ADMIN_EMAILS || '')
       .split(',')
       .map((email) => email.trim().toLowerCase())
