@@ -195,6 +195,16 @@ export const FOUNDER_CONTACT_DEFAULTS: Record<
     linkedinUrl:
       'https://www.linkedin.com/in/chioma-ughagwu-048a5a370?utm_source=share_via&utm_content=profile&utm_medium=member_android',
   },
+  'ezeokeke chukwubuikem': {
+    email: 'cezeokeke264@gmail.com',
+    phone: '07046653144',
+    linkedinUrl:
+      'https://www.linkedin.com/in/chukwubuikem-ezeokeke-644b34379?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+  },
+  'ndubueze anastacia': {
+    email: 'ndubuezechidiogo@gmail.com',
+    phone: '08033185512',
+  },
   'godson chukwuebuka': {
     email: 'godsonprinceekwensi@gmail.com',
     phone: '08100007296',
@@ -313,7 +323,12 @@ export const SEED_TEAM: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt' | 'upd
     responsibilities: 'Program coordination, community scheduling, and operational support.',
     bio: 'Member of the Elite Team Managerial Team. Edit biography or upload a custom photo anytime in the Admin Team Management panel.',
     photoUrl: FOUNDER_PORTRAITS['ezeokeke chukwubuikem'],
-    linkedinUrl: '',
+    email: 'cezeokeke264@gmail.com',
+    phone: '07046653144',
+    linkedinUrl:
+      'https://www.linkedin.com/in/chukwubuikem-ezeokeke-644b34379?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+    facebookUrl: '',
+    instagramUrl: '',
     githubUrl: '',
     twitterUrl: '',
     order: 7,
@@ -325,7 +340,11 @@ export const SEED_TEAM: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt' | 'upd
     responsibilities: 'Volunteer coordination, operational planning, and outreach logistics.',
     bio: 'Member of the Elite Team Managerial Team. Edit biography or upload a custom photo anytime in the Admin Team Management panel.',
     photoUrl: FOUNDER_PORTRAITS['ndubueze anastacia'],
+    email: 'ndubuezechidiogo@gmail.com',
+    phone: '08033185512',
     linkedinUrl: '',
+    facebookUrl: '',
+    instagramUrl: '',
     githubUrl: '',
     twitterUrl: '',
     order: 8,
