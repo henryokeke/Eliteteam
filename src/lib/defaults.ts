@@ -204,6 +204,7 @@ export const FOUNDER_CONTACT_DEFAULTS: Record<
   'ndubueze anastacia': {
     email: 'ndubuezechidiogo@gmail.com',
     phone: '08033185512',
+    instagramUrl: 'https://www.instagram.com/mary_joan1816?fqnt=NGd6a2tpc2IyaGMy',
   },
   'godson chukwuebuka': {
     email: 'godsonprinceekwensi@gmail.com',
@@ -344,7 +345,7 @@ export const SEED_TEAM: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt' | 'upd
     phone: '08033185512',
     linkedinUrl: '',
     facebookUrl: '',
-    instagramUrl: '',
+    instagramUrl: 'https://www.instagram.com/mary_joan1816?fqnt=NGd6a2tpc2IyaGMy',
     githubUrl: '',
     twitterUrl: '',
     order: 8,
