@@ -23,6 +23,9 @@ export const ASSETS = {
   librarySession: '/assets/aistudio/IMG_20260206_122257_499_9e81edf4.jpg',
   classroomListening: '/assets/aistudio/IMG_20260206_122518_809_68fb8c1e.jpg',
   aboutGroup: '/assets/aistudio/eli2_d3c2b4ac.jpg',
+  outreachHallCrowd: '/assets/aistudio/IMG_20260703_131756_256_19e2a105.jpg',
+  outreachDemoSide: '/assets/aistudio/IMG_20260703_134254_805_4b0308f3.jpg',
+  outreachTeamSelfie: '/assets/aistudio/IMG_20260703_135308_332_126af5f5.jpg',
 } as const;
 
 export const OUTREACH_GALLERY = [
@@ -65,6 +68,18 @@ export const OUTREACH_GALLERY = [
   {
     src: ASSETS.collab,
     caption: 'Elite Team leaders reviewing plans and coordinating volunteers',
+  },
+  {
+    src: ASSETS.outreachDemoSide,
+    caption: 'Explaining core laptop concepts to attentive rural secondary school students',
+  },
+  {
+    src: ASSETS.outreachHallCrowd,
+    caption: 'Addressing a packed hall of students during digital literacy outreach',
+  },
+  {
+    src: ASSETS.outreachTeamSelfie,
+    caption: 'Elite Team volunteers celebrating a high-turnout school outreach session',
   },
   {
     src: ASSETS.summit,

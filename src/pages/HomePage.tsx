@@ -1,6 +1,7 @@
 import React from 'react';
-import { ArrowRight, Calendar, ChevronRight } from 'lucide-react';
+import { ArrowRight, Calendar } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
+import { HeroSlideshow, type HeroSlide } from '../components/HeroSlideshow';
 import { MediaImg } from '../components/MediaImg';
 import { SdgAlignmentSection } from '../components/SdgAlignmentSection';
 import type { PublicSiteBundle } from '../lib/cms';
@@ -18,6 +19,36 @@ export const HomePage: React.FC<HomePageProps> = ({ data, onNavigate }) => {
   const latestNews = news.slice(0, 3);
   const upcomingEvents = events.filter((e) => e.status === 'upcoming').slice(0, 3);
   const homeSections = customSections.filter((s) => s.page === 'home');
+
+  const rawHeroSlides: HeroSlide[] = [
+    {
+      src: home.heroImageUrl || ASSETS.hero,
+      alt: 'Elite Team mentor teaching secondary school students hands-on laptop skills',
+      caption: 'Hands-on computer literacy coaching with secondary school students',
+      objectPositionClass: 'object-center',
+    },
+    {
+      src: ASSETS.outreachDemoSide,
+      alt: 'Speaker demonstrating laptop fundamentals to rural secondary school students',
+      caption: 'Explaining core laptop concepts to attentive rural secondary school students',
+      objectPositionClass: 'object-[center_30%]',
+    },
+    {
+      src: ASSETS.outreachHallCrowd,
+      alt: 'Wide view of a packed school hall during an Elite Team digital literacy session',
+      caption: 'Addressing a packed hall of students during digital literacy outreach',
+      objectPositionClass: 'object-[center_45%]',
+    },
+    {
+      src: ASSETS.outreachTeamSelfie,
+      alt: 'Elite Team volunteers smiling with a large audience of students during outreach',
+      caption: 'Elite Team volunteers celebrating a high-turnout school outreach session',
+      objectPositionClass: 'object-[center_35%]',
+    },
+  ];
+  const heroSlides = rawHeroSlides.filter(
+    (slide, idx, list) => list.findIndex((item) => item.src === slide.src) === idx,
+  );
 
   return (
     <div>
@@ -65,29 +96,11 @@ export const HomePage: React.FC<HomePageProps> = ({ data, onNavigate }) => {
             </div>
 
             <div className="lg:col-span-6 flex items-stretch">
-              <div className="relative w-full rounded-xl overflow-hidden border border-slate-700/50 shadow-2xl min-h-[300px] lg:min-h-[420px]">
-                <MediaImg
-                  src={home.heroImageUrl || ASSETS.hero}
-                  alt="Elite Team mentor teaching secondary school students hands-on laptop skills"
-                  className="w-full h-full object-cover"
-                  containerClassName="w-full h-full"
-                  fallbackTitle="Elite Team Innovation Hub"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#050914]/85 via-[#050914]/20 to-transparent" />
-                <div className="absolute bottom-5 left-5 right-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2 text-xs text-slate-200">
-                  <span className="font-medium text-white">
-                    One Vision · Ten Founding Leaders · Rural Computer Literacy
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('/team')}
-                    className="inline-flex items-center gap-1 text-cyan-300 hover:text-white transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    Meet the Founding Team
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
+              <HeroSlideshow
+                slides={heroSlides}
+                intervalMs={4500}
+                onMeetTeam={() => onNavigate('/team')}
+              />
             </div>
           </div>
 
