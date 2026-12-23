@@ -92,6 +92,32 @@ export async function logAdminActivity(
   }
 }
 
+export async function hashEmailForInvite(email: string): Promise<string> {
+  const normalized = email.trim().toLowerCase();
+  const bytes = new TextEncoder().encode(normalized);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export async function isEmailAuthorizedForPortal(email: string): Promise<boolean> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !/^[^@/\s]+@[^@/\s]+\.[^@/\s]+$/.test(normalized) || normalized.length > 200) {
+    return false;
+  }
+  if (BOOTSTRAPPED_ADMIN_EMAILS.some((e) => e.toLowerCase() === normalized)) {
+    return true;
+  }
+  try {
+    const hash = await hashEmailForInvite(normalized);
+    const inviteSnap = await getDoc(doc(db, 'adminInvites', hash));
+    return inviteSnap.exists() && inviteSnap.data()?.active === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function checkIsAdminUser(): Promise<boolean> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified || !user.email) return false;
@@ -802,14 +828,21 @@ export async function addAuthorizedAdmin(email: string, displayName: string) {
   if (!cleanName) {
     throw new Error('Please enter the founder’s full name.');
   }
+  const inviteHash = await hashEmailForInvite(cleanEmail);
   try {
-    await setDoc(doc(db, 'admins', cleanEmail), {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'admins', cleanEmail), {
       email: cleanEmail,
       displayName: cleanName.slice(0, 140),
       role: 'founder_admin',
       addedBy: user.uid,
       createdAt: serverTimestamp(),
     });
+    batch.set(doc(db, 'adminInvites', inviteHash), {
+      active: true,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
     await logAdminActivity(
       'create',
       'admins',
@@ -818,6 +851,71 @@ export async function addAuthorizedAdmin(email: string, displayName: string) {
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `admins/${cleanEmail}`);
+  }
+}
+
+export async function revokeAuthorizedAdmin(adminDocId: string, email: string) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Unauthorized');
+  const cleanEmail = email.trim().toLowerCase();
+  const inviteHash = await hashEmailForInvite(cleanEmail);
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'admins', adminDocId));
+    batch.delete(doc(db, 'adminInvites', inviteHash));
+    await batch.commit();
+    await logAdminActivity(
+      'delete',
+      'admins',
+      adminDocId.slice(0, 128),
+      `Revoked founder admin access for ${cleanEmail}`,
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `admins/${adminDocId}`);
+  }
+}
+
+export async function findMissingInviteAdmins(admins: AdminUserRecord[]): Promise<AdminUserRecord[]> {
+  const nonBootstrapped = admins.filter(
+    (a) => !BOOTSTRAPPED_ADMIN_EMAILS.some((b) => b.toLowerCase() === a.email.toLowerCase()),
+  );
+  const checks = await Promise.all(
+    nonBootstrapped.map(async (admin) => {
+      try {
+        const hash = await hashEmailForInvite(admin.email);
+        const snap = await getDoc(doc(db, 'adminInvites', hash));
+        return snap.exists() ? null : admin;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return checks.filter((item): item is AdminUserRecord => item !== null);
+}
+
+export async function syncMissingInvites(admins: AdminUserRecord[]): Promise<number> {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Unauthorized');
+  if (admins.length === 0) return 0;
+  try {
+    const batch = writeBatch(db);
+    for (const admin of admins) {
+      const hash = await hashEmailForInvite(admin.email);
+      batch.set(doc(db, 'adminInvites', hash), {
+        active: true,
+        createdAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+    await logAdminActivity(
+      'sync',
+      'adminInvites',
+      'batch',
+      `Synced pre-signup allowlist for ${admins.length} existing founder email(s).`,
+    );
+    return admins.length;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'adminInvites');
   }
 }
 

@@ -26,6 +26,10 @@ export const ASSETS = {
   outreachHallCrowd: '/assets/aistudio/IMG_20260703_131756_256_19e2a105.jpg',
   outreachDemoSide: '/assets/aistudio/IMG_20260703_134254_805_4b0308f3.jpg',
   outreachTeamSelfie: '/assets/aistudio/IMG_20260703_135308_332_126af5f5.jpg',
+  sdg8Workshop1: '/assets/aistudio/IMG_20260130_100343_043_b434a109.jpg',
+  sdg8Workshop2: '/assets/aistudio/IMG_20260130_100318_403_18dcbfa5.jpg',
+  sdg8Workshop3: '/assets/aistudio/IMG_20260130_100339_769_f60b8d30.jpg',
+  sdg8Workshop4: '/assets/aistudio/IMG_20260130_100316_263_9d9cf728.jpg',
 } as const;
 
 export const OUTREACH_GALLERY = [
@@ -80,6 +84,14 @@ export const OUTREACH_GALLERY = [
   {
     src: ASSETS.outreachTeamSelfie,
     caption: 'Elite Team volunteers celebrating a high-turnout school outreach session',
+  },
+  {
+    src: ASSETS.sdg8Workshop1,
+    caption: 'Hands-on digital skills workshop building career readiness on laptops',
+  },
+  {
+    src: ASSETS.sdg8Workshop2,
+    caption: 'Participants practicing productivity and technical workflows together',
   },
   {
     src: ASSETS.summit,

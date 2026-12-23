@@ -1,7 +1,13 @@
-import React from 'react';
-import { ImagePlus } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MediaImg } from './MediaImg';
 import { ASSETS } from '../lib/defaults';
+
+interface SdgSlide {
+  src: string;
+  alt: string;
+  position?: string;
+}
 
 interface SdgItem {
   number: string;
@@ -12,7 +18,7 @@ interface SdgItem {
   imageAlt?: string;
   imagePosition?: string;
   imageCaption?: string;
-  missingHint?: string;
+  slides?: readonly SdgSlide[];
 }
 
 const ELITE_SDGS: readonly SdgItem[] = [
@@ -55,7 +61,29 @@ const ELITE_SDGS: readonly SdgItem[] = [
     color: '#A21942',
     summary:
       'Preparing young people with digital fluency, cybersecurity habits, and leadership experience for future career pathways.',
-    missingHint: 'Awaiting group photo (e.g., skills workshop, coding session, or career mentorship).',
+    imageCaption: 'Hands-on digital skills training preparing youth for future work.',
+    slides: [
+      {
+        src: ASSETS.sdg8Workshop1,
+        alt: 'Young participants working side-by-side on laptops during an Elite Team skills session',
+        position: 'object-[center_40%]',
+      },
+      {
+        src: ASSETS.sdg8Workshop2,
+        alt: 'Over-the-shoulder view of participants practicing digital workflows on laptops and tablets',
+        position: 'object-center',
+      },
+      {
+        src: ASSETS.sdg8Workshop3,
+        alt: 'Team members engaging with laptops during a collaborative training workshop',
+        position: 'object-[center_40%]',
+      },
+      {
+        src: ASSETS.sdg8Workshop4,
+        alt: 'Participants focused on laptop exercises while a mentor assists during skills training',
+        position: 'object-center',
+      },
+    ],
   },
   {
     number: '17',
@@ -69,6 +97,138 @@ const ELITE_SDGS: readonly SdgItem[] = [
     imageCaption: 'Collaborating with academic and community leadership.',
   },
 ];
+
+const SdgCardCarousel: React.FC<{
+  slides: readonly SdgSlide[];
+  caption?: string;
+  label: string;
+}> = ({ slides, caption, label }) => {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const touchStartX = useRef<number | null>(null);
+  const touchStartY = useRef<number | null>(null);
+
+  const count = slides.length;
+  const safeIndex = count > 0 ? index % count : 0;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(mq.matches);
+    update();
+    mq.addEventListener?.('change', update);
+    return () => mq.removeEventListener?.('change', update);
+  }, []);
+
+  const goTo = useCallback(
+    (next: number) => {
+      if (count === 0) return;
+      setIndex(((next % count) + count) % count);
+    },
+    [count],
+  );
+
+  useEffect(() => {
+    if (count <= 1 || paused || reducedMotion) return;
+    const timer = window.setInterval(() => {
+      setIndex((prev) => (prev + 1) % count);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [count, paused, reducedMotion, safeIndex]);
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+    touchStartY.current = e.touches[0]?.clientY ?? null;
+    setPaused(true);
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const startX = touchStartX.current;
+    const startY = touchStartY.current;
+    touchStartX.current = null;
+    touchStartY.current = null;
+    setPaused(false);
+    if (startX === null || startY === null) return;
+    const deltaX = (e.changedTouches[0]?.clientX ?? startX) - startX;
+    const deltaY = (e.changedTouches[0]?.clientY ?? startY) - startY;
+    if (Math.abs(deltaX) > 36 && Math.abs(deltaX) > Math.abs(deltaY)) {
+      goTo(deltaX < 0 ? safeIndex + 1 : safeIndex - 1);
+    }
+  };
+
+  return (
+    <div
+      className="relative overflow-hidden bg-[#070d1e] aspect-[16/10] group select-none"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={`${label} photos`}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      <div
+        className={`flex w-full h-full ${reducedMotion ? '' : 'transition-transform duration-600 ease-out'}`}
+        style={{ transform: `translateX(-${safeIndex * 100}%)` }}
+      >
+        {slides.map((slide, i) => (
+          <div key={slide.src} className="w-full h-full shrink-0" aria-hidden={i !== safeIndex}>
+            <MediaImg
+              src={slide.src}
+              alt={slide.alt}
+              containerClassName="w-full h-full"
+              className={`w-full h-full object-cover ${slide.position || 'object-center'}`}
+              fallbackTitle={label}
+            />
+          </div>
+        ))}
+      </div>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#050914]/90 to-transparent" />
+
+      <button
+        type="button"
+        onClick={() => goTo(safeIndex - 1)}
+        aria-label={`Previous ${label} photo`}
+        className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#050914]/65 hover:bg-[#050914]/90 border border-slate-600/60 text-white flex items-center justify-center transition-opacity sm:opacity-80 sm:group-hover:opacity-100 cursor-pointer"
+      >
+        <ChevronLeft className="w-4 h-4" />
+      </button>
+      <button
+        type="button"
+        onClick={() => goTo(safeIndex + 1)}
+        aria-label={`Next ${label} photo`}
+        className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-[#050914]/65 hover:bg-[#050914]/90 border border-slate-600/60 text-white flex items-center justify-center transition-opacity sm:opacity-80 sm:group-hover:opacity-100 cursor-pointer"
+      >
+        <ChevronRight className="w-4 h-4" />
+      </button>
+
+      <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between gap-2">
+        {caption && (
+          <p className="text-[11px] text-slate-200 leading-snug line-clamp-1">{caption}</p>
+        )}
+        <div className="flex items-center gap-1 shrink-0" role="tablist" aria-label="Choose photo">
+          {slides.map((slide, i) => (
+            <button
+              key={`dot-${slide.src}`}
+              type="button"
+              role="tab"
+              aria-selected={i === safeIndex}
+              aria-label={`Show photo ${i + 1}`}
+              onClick={() => goTo(i)}
+              className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                i === safeIndex ? 'w-4 bg-cyan-400' : 'w-1.5 bg-slate-400/70 hover:bg-slate-200'
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 interface SdgAlignmentSectionProps {
   compact?: boolean;
@@ -105,37 +265,30 @@ export const SdgAlignmentSection: React.FC<SdgAlignmentSectionProps> = ({ compac
             className="glass-panel rounded-xl overflow-hidden flex flex-col border-t-2 transition-colors hover:border-blue-500/50 w-full md:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.84rem)]"
             style={{ borderTopColor: sdg.color }}
           >
-            {sdg.imageUrl ? (
-              <div className="relative overflow-hidden bg-[#070d1e]">
-                <MediaImg
-                  src={sdg.imageUrl}
-                  alt={sdg.imageAlt || sdg.title}
-                  aspectClass="aspect-[16/10]"
-                  className={`w-full h-full object-cover ${sdg.imagePosition || 'object-center'}`}
-                  fallbackTitle={`SDG ${Number(sdg.number)}`}
-                />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#050914]/85 to-transparent" />
-                {sdg.imageCaption && (
-                  <p className="absolute bottom-2 left-3 right-3 text-[11px] text-slate-200 leading-snug line-clamp-1">
-                    {sdg.imageCaption}
-                  </p>
-                )}
-              </div>
+            {sdg.slides && sdg.slides.length > 0 ? (
+              <SdgCardCarousel
+                slides={sdg.slides}
+                caption={sdg.imageCaption}
+                label={`SDG ${Number(sdg.number)}`}
+              />
             ) : (
-              <div
-                className="aspect-[16/10] w-full flex flex-col items-center justify-center text-center px-5 gap-2 border-b border-slate-800/80"
-                style={{
-                  background: `linear-gradient(135deg, ${sdg.color}26 0%, #070d1e 75%)`,
-                }}
-              >
-                <ImagePlus className="w-6 h-6 text-slate-300/80" />
-                <p className="text-xs font-medium text-slate-200">Photo slot open</p>
-                {sdg.missingHint && (
-                  <p className="text-[11px] text-slate-400 leading-snug max-w-[240px]">
-                    {sdg.missingHint}
-                  </p>
-                )}
-              </div>
+              sdg.imageUrl && (
+                <div className="relative overflow-hidden bg-[#070d1e]">
+                  <MediaImg
+                    src={sdg.imageUrl}
+                    alt={sdg.imageAlt || sdg.title}
+                    aspectClass="aspect-[16/10]"
+                    className={`w-full h-full object-cover ${sdg.imagePosition || 'object-center'}`}
+                    fallbackTitle={`SDG ${Number(sdg.number)}`}
+                  />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#050914]/85 to-transparent" />
+                  {sdg.imageCaption && (
+                    <p className="absolute bottom-2 left-3 right-3 text-[11px] text-slate-200 leading-snug line-clamp-1">
+                      {sdg.imageCaption}
+                    </p>
+                  )}
+                </div>
+              )
             )}
 
             <div className="p-5 flex flex-col flex-1">

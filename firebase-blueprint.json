@@ -305,6 +305,16 @@
       },
       "required": ["email", "displayName", "role", "addedBy", "createdAt"]
     },
+    "AdminInvite": {
+      "title": "AdminInvite",
+      "description": "Non-PII pre-signup allowlist record keyed by the SHA-256 hex digest of an authorized lowercase founder email.",
+      "type": "object",
+      "properties": {
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["active", "createdAt"]
+    },
     "ActivityLog": {
       "title": "ActivityLog",
       "description": "Append-only audit trail of administrative changes.",
@@ -369,6 +379,10 @@
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Authorized Founder Admin registry keyed by verified lowercase email (or legacy Auth UID)."
+    },
+    "/adminInvites/{emailHash}": {
+      "schema": { "$ref": "#/entities/AdminInvite" },
+      "description": "Non-PII pre-signup email hash allowlist (get-only, never listable)."
     },
     "/activityLogs/{logId}": {
       "schema": { "$ref": "#/entities/ActivityLog" },

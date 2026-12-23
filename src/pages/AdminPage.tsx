@@ -47,6 +47,7 @@ import { MediaLibraryTab } from '../components/admin/MediaLibraryTab';
 import {
   checkIsAdminUser,
   fetchAdminData,
+  isEmailAuthorizedForPortal,
   seedInitialContent,
   type AdminBundle,
 } from '../lib/cms';
@@ -172,11 +173,41 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       return;
     }
     let cancelled = false;
-    checkIsAdminUser().then((ok) => {
+    const verifySession = async () => {
+      const email = user.email || '';
+      if (!user.emailVerified) {
+        const invited = await isEmailAuthorizedForPortal(email);
+        if (cancelled) return;
+        if (!invited) {
+          setIsAdmin(false);
+          setBundle(null);
+          await signOut(auth);
+          setAuthInfo('');
+          setAuthError(
+            `Access denied. ${email || 'This email'} is not authorized to sign up or access the Founder Portal.`,
+          );
+          return;
+        }
+        setIsAdmin(false);
+        return;
+      }
+
+      const ok = await checkIsAdminUser();
       if (cancelled) return;
-      setIsAdmin(ok);
-      if (ok) loadData();
-    });
+      if (!ok) {
+        setIsAdmin(false);
+        setBundle(null);
+        await signOut(auth);
+        setAuthInfo('');
+        setAuthError(
+          `Access denied. ${email || 'This email'} is not authorized to access the Founder Portal. Ask an existing founder to add it under Founder Access.`,
+        );
+        return;
+      }
+      setIsAdmin(true);
+      loadData();
+    };
+    verifySession();
     return () => {
       cancelled = true;
     };
@@ -186,7 +217,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     e.preventDefault();
     setAuthError('');
     setAuthInfo('');
-    const cleanEmail = emailInput.trim();
+    const cleanEmail = emailInput.trim().toLowerCase();
     if (!cleanEmail) {
       setAuthError('Please enter your email address.');
       return;
@@ -195,6 +226,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setAuthBusy(true);
     try {
       if (authMode === 'reset') {
+        const allowed = await isEmailAuthorizedForPortal(cleanEmail);
+        if (!allowed) {
+          setAuthError(
+            'Access denied. Only emails authorized in Founder Access can reset a portal password.',
+          );
+          return;
+        }
         await sendPasswordResetEmail(auth, cleanEmail);
         setAuthInfo('Password reset link sent. Check your inbox (and spam folder).');
         return;
@@ -206,6 +244,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       }
 
       if (authMode === 'signup') {
+        const allowed = await isEmailAuthorizedForPortal(cleanEmail);
+        if (!allowed) {
+          setAuthError(
+            'Sign-up rejected. This email address has not been authorized in Founder Access. Ask an existing founder to add your email first.',
+          );
+          return;
+        }
         const cred = await createUserWithEmailAndPassword(auth, cleanEmail, passwordInput);
         await sendEmailVerification(cred.user);
         setAuthInfo(
@@ -250,10 +295,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         return;
       }
       const ok = await checkIsAdminUser();
-      setIsAdmin(ok);
-      if (ok) {
-        await loadData();
+      if (!ok) {
+        setIsAdmin(false);
+        await signOut(auth);
+        setAuthError(
+          'Access denied. This email address is not authorized for the Founder Portal.',
+        );
+        return;
       }
+      setIsAdmin(true);
+      await loadData();
     } catch (err) {
       setAuthError(getFriendlyAuthError(err));
     } finally {

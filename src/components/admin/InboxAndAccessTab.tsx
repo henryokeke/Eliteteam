@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Trash2, UserPlus } from 'lucide-react';
 import {
   addAuthorizedAdmin,
   deleteEntityDoc,
+  findMissingInviteAdmins,
+  revokeAuthorizedAdmin,
+  syncMissingInvites,
   updateApplicationStatus,
   updateMessageStatus,
 } from '../../lib/cms';
@@ -218,6 +221,31 @@ export const FounderAccessTab: React.FC<{
 }> = ({ admins, onRefresh, notify }) => {
   const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [missingInvites, setMissingInvites] = useState<AdminUserRecord[]>([]);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    findMissingInviteAdmins(admins).then((missing) => {
+      if (!cancelled) setMissingInvites(missing);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [admins]);
+
+  const handleSyncMissing = async () => {
+    setSyncing(true);
+    try {
+      const count = await syncMissingInvites(missingInvites);
+      setMissingInvites([]);
+      notify(`Activated strict sign-up authorization for ${count} existing founder email(s).`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not sync existing approvals.', 'error');
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -245,10 +273,10 @@ export const FounderAccessTab: React.FC<{
       <div className="glass-panel rounded-xl p-6 space-y-2">
         <h2 className="text-base font-semibold text-white">Primary Founder Admin Access</h2>
         <p className="text-xs text-slate-400 leading-relaxed">
-          Add any founder&apos;s email address below to authorize them—no UID required. Once added,
-          they visit <code className="text-cyan-300">/admin</code>, tap{' '}
-          <strong className="text-slate-200">&ldquo;First time? Create password&rdquo;</strong> to
-          set their own private password, verify the email link sent to their inbox, and sign in.
+          Only emails listed below (or the primary founder accounts) are permitted to create an
+          account or sign in at <code className="text-cyan-300">/admin</code>. Any unauthorized email
+          is automatically rejected. Authorized founders create their own private password and
+          verify the email link sent to their inbox.
         </p>
         <p className="text-xs text-slate-300 pt-2">
           Bootstrapped Founder Accounts:{' '}
@@ -257,6 +285,23 @@ export const FounderAccessTab: React.FC<{
           </span>
         </p>
       </div>
+
+      {missingInvites.length > 0 && (
+        <div className="glass-panel rounded-xl p-4 border-amber-500/40 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs text-amber-100 leading-relaxed">
+            <strong>{missingInvites.length}</strong> previously added founder email(s) need to be
+            synced so they can complete first-time sign-up under the stricter allowlist check.
+          </p>
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={handleSyncMissing}
+            className="px-3.5 py-2 text-xs font-medium bg-amber-500 hover:bg-amber-400 text-[#050914] rounded-lg shrink-0 disabled:opacity-60 cursor-pointer"
+          >
+            {syncing ? 'Syncing...' : `Sync Existing Approvals (${missingInvites.length})`}
+          </button>
+        </div>
+      )}
 
       <form onSubmit={handleAdd} className="glass-panel rounded-xl p-6 space-y-4">
         <h3 className="text-sm font-semibold text-white">Authorize Additional Founder</h3>
@@ -298,7 +343,7 @@ export const FounderAccessTab: React.FC<{
               type="button"
               aria-label={`Revoke access for ${a.email}`}
               onClick={async () => {
-                await deleteEntityDoc('admins', a.id, a.email);
+                await revokeAuthorizedAdmin(a.id, a.email);
                 await onRefresh();
                 notify('Founder access revoked.');
               }}
