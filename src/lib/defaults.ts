@@ -30,6 +30,7 @@ export const ASSETS = {
   sdg8Workshop2: '/assets/aistudio/IMG_20260130_100318_403_18dcbfa5.jpg',
   sdg8Workshop3: '/assets/aistudio/IMG_20260130_100339_769_f60b8d30.jpg',
   sdg8Workshop4: '/assets/aistudio/IMG_20260130_100316_263_9d9cf728.jpg',
+  christmasCard: '/assets/aistudio/Christmas_2___Snowy_Bright_2x_9ca24dcc.png',
 } as const;
 
 export const OUTREACH_GALLERY = [
@@ -499,7 +500,67 @@ export const SEED_INITIATIVES: Omit<
   },
 ];
 
+export const CHRISTMAS_GREETING = {
+  id: 'seasonal-merry-christmas-2026',
+  title: 'Merry Christmas from Elite Team!',
+  label: 'Season’s Greetings · December 2026',
+  imageUrl: ASSETS.christmasCard,
+  publishedDate: '2026-12-24',
+  category: 'Season’s Greetings',
+  authorName: 'Elite Team Leadership',
+  excerpt:
+    'Wishing our founders, members, volunteers, partners, supporters and the wider community a joyful and memorable Christmas and a prosperous New Year.',
+  paragraphs: [
+    'As we celebrate this beautiful season of love, hope, kindness and giving, the entire Elite Team family wishes our founders, members, volunteers, partners, supporters and the wider community a joyful and memorable Christmas.',
+    'This season reminds us of the power of unity, collaboration and the positive impact we can create when we come together with a shared purpose.',
+    'Throughout our journey, we have remained committed to empowering young people, promoting technology and innovation, encouraging research, and using our collective abilities to create meaningful solutions to real-world challenges.',
+    'We are grateful to everyone who has contributed to our journey, supported our initiatives, shared our vision and believed in what we are building.',
+    'As we look ahead, may this season inspire us to dream bigger, innovate boldly, serve humanity and continue making a difference in our communities.',
+  ],
+  blessing:
+    'May your Christmas be filled with peace, happiness, love and countless reasons to smile.',
+  signoff: 'From all of us at ELITE TEAM, Merry Christmas and a prosperous New Year!',
+  tagline: 'Innovating Today. Transforming Tomorrow.',
+  hashtags: [
+    '#MerryChristmas',
+    '#EliteTeam',
+    '#Innovation',
+    '#TechnologyForGood',
+    '#YouthEmpowerment',
+  ],
+} as const;
+
+export const CHRISTMAS_NEWS_ITEM: NewsArticle = {
+  id: CHRISTMAS_GREETING.id,
+  title: CHRISTMAS_GREETING.title,
+  excerpt: CHRISTMAS_GREETING.excerpt,
+  content: [
+    ...CHRISTMAS_GREETING.paragraphs,
+    CHRISTMAS_GREETING.blessing,
+    CHRISTMAS_GREETING.signoff,
+    CHRISTMAS_GREETING.tagline,
+    CHRISTMAS_GREETING.hashtags.join(' '),
+  ].join('\n\n'),
+  category: CHRISTMAS_GREETING.category,
+  imageUrl: CHRISTMAS_GREETING.imageUrl,
+  authorName: CHRISTMAS_GREETING.authorName,
+  publishedDate: CHRISTMAS_GREETING.publishedDate,
+  status: 'published',
+  published: true,
+};
+
 export const SEED_NEWS: Omit<NewsArticle, 'id' | 'createdAt' | 'updatedAt' | 'updatedBy'>[] = [
+  {
+    title: CHRISTMAS_NEWS_ITEM.title,
+    excerpt: CHRISTMAS_NEWS_ITEM.excerpt,
+    content: CHRISTMAS_NEWS_ITEM.content,
+    category: CHRISTMAS_NEWS_ITEM.category,
+    imageUrl: CHRISTMAS_NEWS_ITEM.imageUrl,
+    authorName: CHRISTMAS_NEWS_ITEM.authorName,
+    publishedDate: CHRISTMAS_NEWS_ITEM.publishedDate,
+    status: 'published',
+    published: true,
+  },
   {
     title: 'Elite Team! We’re Rising — Meet Our Ten Founding Leaders',
     excerpt:

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Calendar } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
+import { ChristmasSpotlight } from '../components/ChristmasSpotlight';
 import { HeroSlideshow, type HeroSlide } from '../components/HeroSlideshow';
 import { MediaImg } from '../components/MediaImg';
 import { SdgAlignmentSection } from '../components/SdgAlignmentSection';
@@ -128,6 +129,9 @@ export const HomePage: React.FC<HomePageProps> = ({ data, onNavigate }) => {
           )}
         </div>
       </section>
+
+      {/* Seasonal Christmas Greeting Spotlight */}
+      <ChristmasSpotlight onReadNews={() => onNavigate('/news')} />
 
       {/* Mission & Vision */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 py-20 border-b border-slate-800/70">
@@ -340,7 +344,14 @@ export const HomePage: React.FC<HomePageProps> = ({ data, onNavigate }) => {
                     <MediaImg
                       src={article.imageUrl}
                       alt={article.title}
-                      containerClassName="w-full sm:w-32 h-24 rounded-lg shrink-0"
+                      containerClassName={`w-full sm:w-32 h-24 rounded-lg shrink-0 ${
+                        article.imageUrl === ASSETS.christmasCard ? 'bg-[#f4f7fc]' : ''
+                      }`}
+                      className={`w-full h-full ${
+                        article.imageUrl === ASSETS.christmasCard
+                          ? 'object-contain'
+                          : 'object-cover object-center'
+                      }`}
                     />
                     <div className="flex-1 min-w-0">
                       <div className="text-xs text-slate-400 flex items-center gap-2 mb-1">

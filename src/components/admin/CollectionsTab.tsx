@@ -25,13 +25,42 @@ import type {
   ProjectStatus,
   TeamMember,
 } from '../../lib/types';
-import { normalizeExternalUrl } from '../../lib/validation';
+import { clampStr, normalizeExternalUrl } from '../../lib/validation';
 import { MediaPicker } from './MediaPicker';
 
 interface SharedTabProps {
   media: MediaAsset[];
   onRefresh: () => Promise<void>;
   notify: (msg: string, type?: 'success' | 'error') => void;
+}
+
+function normalizePhotoUrl(url: string | undefined): string {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return trimmed.slice(0, 500);
+  }
+  return normalizeExternalUrl(trimmed).slice(0, 500);
+}
+
+function clampOrder(val: unknown): number {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 0;
+  return Math.min(1000, Math.max(0, Math.round(num)));
+}
+
+function formatAdminSaveError(err: unknown, fallback: string): string {
+  if (!(err instanceof Error)) return fallback;
+  try {
+    const parsed = JSON.parse(err.message) as { error?: string };
+    if (parsed && typeof parsed.error === 'string' && parsed.error.trim()) {
+      return parsed.error;
+    }
+  } catch {
+    // plain error message
+  }
+  return err.message || fallback;
 }
 
 /* ==================== TEAM TAB ==================== */
@@ -59,10 +88,59 @@ export const TeamManagerTab: React.FC<SharedTabProps & { team: TeamMember[] }> =
   };
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [formFeedback, setFormFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(
+    null,
+  );
   const [uploadingMemberId, setUploadingMemberId] = useState<string | null>(null);
   const [uploadPct, setUploadPct] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const quickFileRef = useRef<HTMLInputElement>(null);
   const quickTargetRef = useRef<TeamMember | null>(null);
+
+  const openEditMember = (m: TeamMember) => {
+    const defaults = getDefaultTeamContact(m.name || '');
+    setFormFeedback(null);
+    setEditId(m.id);
+    setForm({
+      name: m.name || '',
+      role: m.role || '',
+      responsibilities: m.responsibilities || '',
+      bio: m.bio || '',
+      photoUrl: m.photoUrl || '',
+      email: m.email || defaults.email || '',
+      phone: m.phone || defaults.phone || '',
+      linkedinUrl: m.linkedinUrl || defaults.linkedinUrl || '',
+      facebookUrl: m.facebookUrl || defaults.facebookUrl || '',
+      instagramUrl: m.instagramUrl || defaults.instagramUrl || '',
+      githubUrl: m.githubUrl || '',
+      twitterUrl: m.twitterUrl || '',
+      order: clampOrder(m.order),
+      published: m.published !== false,
+    });
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      nameInputRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  const toMemberPayload = (m: TeamMember, overrides: Partial<TeamMember> = {}) => ({
+    name: clampStr(overrides.name ?? m.name ?? '', 120),
+    role: clampStr(overrides.role ?? m.role ?? '', 140),
+    responsibilities: clampStr(overrides.responsibilities ?? m.responsibilities ?? '', 600),
+    bio: clampStr(overrides.bio ?? m.bio ?? '', 2000),
+    photoUrl: normalizePhotoUrl(overrides.photoUrl ?? m.photoUrl),
+    email: clampStr(overrides.email ?? m.email ?? '', 200),
+    phone: clampStr(overrides.phone ?? m.phone ?? '', 60),
+    linkedinUrl: normalizeExternalUrl(overrides.linkedinUrl ?? m.linkedinUrl).slice(0, 300),
+    facebookUrl: normalizeExternalUrl(overrides.facebookUrl ?? m.facebookUrl).slice(0, 300),
+    instagramUrl: normalizeExternalUrl(overrides.instagramUrl ?? m.instagramUrl).slice(0, 300),
+    githubUrl: normalizeExternalUrl(overrides.githubUrl ?? m.githubUrl).slice(0, 300),
+    twitterUrl: normalizeExternalUrl(overrides.twitterUrl ?? m.twitterUrl).slice(0, 300),
+    order: clampOrder(overrides.order ?? m.order),
+    published: overrides.published ?? m.published !== false,
+  });
 
   const handleQuickPhotoSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -74,30 +152,15 @@ export const TeamManagerTab: React.FC<SharedTabProps & { team: TeamMember[] }> =
       const uploaded = await uploadMediaFile(file, setUploadPct);
       await saveMediaAssetRecord(null, {
         title: `${member.name} Portrait`.slice(0, 140),
-        description: member.role,
+        description: clampStr(member.role || '', 600),
         category: 'team',
         ...uploaded,
       });
-      await saveTeamMember(member.id, {
-        name: member.name,
-        role: member.role,
-        responsibilities: member.responsibilities,
-        bio: member.bio,
-        photoUrl: uploaded.url,
-        email: member.email || '',
-        phone: member.phone || '',
-        linkedinUrl: member.linkedinUrl,
-        facebookUrl: member.facebookUrl || '',
-        instagramUrl: member.instagramUrl || '',
-        githubUrl: member.githubUrl,
-        twitterUrl: member.twitterUrl,
-        order: member.order,
-        published: member.published,
-      });
+      await saveTeamMember(member.id, toMemberPayload(member, { photoUrl: uploaded.url }));
       await onRefresh();
       notify(`Uploaded photo for ${member.name}.`);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Photo upload failed.', 'error');
+      notify(formatAdminSaveError(err, 'Photo upload failed.'), 'error');
     } finally {
       setUploadingMemberId(null);
       setUploadPct(0);
@@ -108,24 +171,48 @@ export const TeamManagerTab: React.FC<SharedTabProps & { team: TeamMember[] }> =
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const name = clampStr(form.name, 120);
+    const role = clampStr(form.role, 140);
+    if (!name || !role) {
+      const msg = 'Full name and role are required.';
+      setFormFeedback({ type: 'error', msg });
+      notify(msg, 'error');
+      return;
+    }
+
+    const wasEditing = Boolean(editId);
+    setSaving(true);
+    setFormFeedback(null);
     try {
       const payload = {
-        ...form,
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        linkedinUrl: normalizeExternalUrl(form.linkedinUrl),
-        facebookUrl: normalizeExternalUrl(form.facebookUrl),
-        instagramUrl: normalizeExternalUrl(form.instagramUrl),
-        githubUrl: normalizeExternalUrl(form.githubUrl),
-        twitterUrl: normalizeExternalUrl(form.twitterUrl),
+        name,
+        role,
+        responsibilities: clampStr(form.responsibilities, 600),
+        bio: clampStr(form.bio, 2000),
+        photoUrl: normalizePhotoUrl(form.photoUrl),
+        email: clampStr(form.email, 200),
+        phone: clampStr(form.phone, 60),
+        linkedinUrl: normalizeExternalUrl(form.linkedinUrl).slice(0, 300),
+        facebookUrl: normalizeExternalUrl(form.facebookUrl).slice(0, 300),
+        instagramUrl: normalizeExternalUrl(form.instagramUrl).slice(0, 300),
+        githubUrl: normalizeExternalUrl(form.githubUrl).slice(0, 300),
+        twitterUrl: normalizeExternalUrl(form.twitterUrl).slice(0, 300),
+        order: clampOrder(form.order),
+        published: Boolean(form.published),
       };
       await saveTeamMember(editId, payload);
       setEditId(null);
-      setForm({ ...emptyForm, order: team.length + 2 });
+      setForm({ ...emptyForm, order: clampOrder(team.length + (wasEditing ? 1 : 2)) });
       await onRefresh();
-      notify(editId ? 'Team member updated.' : 'Team member added.');
+      const successMsg = wasEditing ? `${name}'s profile was updated.` : `${name} was added to the team.`;
+      setFormFeedback({ type: 'success', msg: successMsg });
+      notify(successMsg);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Save failed.', 'error');
+      const errMsg = formatAdminSaveError(err, 'Save failed. Please check your permissions and try again.');
+      setFormFeedback({ type: 'error', msg: errMsg });
+      notify(errMsg, 'error');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -133,90 +220,112 @@ export const TeamManagerTab: React.FC<SharedTabProps & { team: TeamMember[] }> =
     const target = team[index + delta];
     const current = team[index];
     if (!target || !current) return;
-    const toPayload = (m: TeamMember, order: number) => ({
-      name: m.name,
-      role: m.role,
-      responsibilities: m.responsibilities,
-      bio: m.bio,
-      photoUrl: m.photoUrl,
-      email: m.email || '',
-      phone: m.phone || '',
-      linkedinUrl: m.linkedinUrl,
-      facebookUrl: m.facebookUrl || '',
-      instagramUrl: m.instagramUrl || '',
-      githubUrl: m.githubUrl,
-      twitterUrl: m.twitterUrl,
-      order,
-      published: m.published,
-    });
-    await Promise.all([
-      saveTeamMember(current.id, toPayload(current, target.order)),
-      saveTeamMember(target.id, toPayload(target, current.order)),
-    ]);
-    await onRefresh();
-    notify('Team order updated.');
+    try {
+      await Promise.all([
+        saveTeamMember(current.id, toMemberPayload(current, { order: target.order })),
+        saveTeamMember(target.id, toMemberPayload(target, { order: current.order })),
+      ]);
+      await onRefresh();
+      notify('Team order updated.');
+    } catch (err) {
+      notify(formatAdminSaveError(err, 'Could not reorder team members.'), 'error');
+    }
   };
 
   return (
     <div className="space-y-6">
-      <form onSubmit={handleSubmit} className="glass-panel rounded-xl p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-white">
-            {editId ? 'Edit Team Member' : 'Add Team Member'}
-          </h2>
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        className={`glass-panel rounded-xl p-5 sm:p-6 space-y-4 scroll-mt-6 transition-colors ${
+          editId ? 'border border-cyan-400/70 ring-1 ring-cyan-400/30 bg-blue-950/20' : ''
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-white">
+              {editId ? `Editing: ${form.name || 'Team Member'}` : 'Add Team Member'}
+            </h2>
+            {editId && (
+              <p className="text-[11px] text-cyan-200/80 mt-0.5">
+                Update the fields below and click &quot;Update Member&quot; to save.
+              </p>
+            )}
+          </div>
           {editId && (
             <button
               type="button"
               onClick={() => {
                 setEditId(null);
+                setFormFeedback(null);
                 setForm(emptyForm);
               }}
-              className="text-xs text-slate-400 hover:text-white cursor-pointer"
+              className="px-2.5 py-1 rounded-md border border-slate-700 text-xs text-slate-300 hover:text-white hover:border-slate-500 cursor-pointer"
             >
               Cancel edit
             </button>
           )}
         </div>
+
+        {formFeedback && (
+          <div
+            role={formFeedback.type === 'error' ? 'alert' : 'status'}
+            className={`px-3.5 py-2.5 rounded-lg text-xs border ${
+              formFeedback.type === 'error'
+                ? 'bg-red-500/10 border-red-500/40 text-red-200'
+                : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
+            }`}
+          >
+            {formFeedback.msg}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <input
+            ref={nameInputRef}
             type="text"
             required
+            maxLength={120}
             placeholder="Full name"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm"
+            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none"
           />
           <input
             type="text"
             required
+            maxLength={140}
             placeholder="Role / Position"
             value={form.role}
             onChange={(e) => setForm({ ...form, role: e.target.value })}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm"
+            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none"
           />
           <input
             type="number"
             min={0}
             max={1000}
+            step={1}
             placeholder="Display order"
             value={form.order}
-            onChange={(e) => setForm({ ...form, order: Number(e.target.value) })}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm tabular-nums"
+            onChange={(e) => setForm({ ...form, order: clampOrder(e.target.value) })}
+            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm tabular-nums focus:border-cyan-400 focus:outline-none"
           />
         </div>
         <input
           type="text"
+          maxLength={600}
           placeholder="Key responsibilities"
           value={form.responsibilities}
           onChange={(e) => setForm({ ...form, responsibilities: e.target.value })}
-          className="w-full px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm"
+          className="w-full px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none"
         />
         <textarea
           rows={2}
+          maxLength={2000}
           placeholder="Biography"
           value={form.bio}
           onChange={(e) => setForm({ ...form, bio: e.target.value })}
-          className="w-full px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm"
+          className="w-full px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-sm focus:border-cyan-400 focus:outline-none"
         />
         <MediaPicker
           label="Profile Photograph"
@@ -229,59 +338,66 @@ export const TeamManagerTab: React.FC<SharedTabProps & { team: TeamMember[] }> =
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <input
             type="email"
+            maxLength={200}
             placeholder="Contact email (optional)"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs"
+            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs focus:border-cyan-400 focus:outline-none"
           />
           <input
             type="tel"
+            maxLength={60}
             placeholder="Phone / WhatsApp number (optional)"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs"
+            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs focus:border-cyan-400 focus:outline-none"
           />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <input
             type="text"
+            maxLength={300}
             placeholder="LinkedIn URL (e.g. linkedin.com/in/...)"
             value={form.linkedinUrl}
             onChange={(e) => setForm({ ...form, linkedinUrl: e.target.value })}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs"
+            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs focus:border-cyan-400 focus:outline-none"
           />
           <input
             type="text"
+            maxLength={300}
             placeholder="Facebook URL (e.g. facebook.com/...)"
             value={form.facebookUrl}
             onChange={(e) => setForm({ ...form, facebookUrl: e.target.value })}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs"
+            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs focus:border-cyan-400 focus:outline-none"
           />
           <input
             type="text"
+            maxLength={300}
             placeholder="Instagram URL (optional)"
             value={form.instagramUrl}
             onChange={(e) => setForm({ ...form, instagramUrl: e.target.value })}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs"
+            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs focus:border-cyan-400 focus:outline-none"
           />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <input
             type="text"
+            maxLength={300}
             placeholder="Twitter / X URL (optional)"
             value={form.twitterUrl}
             onChange={(e) => setForm({ ...form, twitterUrl: e.target.value })}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs"
+            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs focus:border-cyan-400 focus:outline-none"
           />
           <input
             type="text"
+            maxLength={300}
             placeholder="GitHub URL (optional)"
             value={form.githubUrl}
             onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
-            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs"
+            className="px-3 py-2 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs focus:border-cyan-400 focus:outline-none"
           />
         </div>
-        <div className="flex items-center justify-between pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
           <label className="inline-flex items-center gap-2 text-xs text-slate-300">
             <input
               type="checkbox"
@@ -292,10 +408,11 @@ export const TeamManagerTab: React.FC<SharedTabProps & { team: TeamMember[] }> =
           </label>
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg cursor-pointer"
+            disabled={saving}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-lg cursor-pointer disabled:opacity-60"
           >
-            <Plus className="w-4 h-4" />
-            {editId ? 'Update Member' : 'Add Member'}
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+            {saving ? 'Saving...' : editId ? 'Update Member' : 'Add Member'}
           </button>
         </div>
       </form>
@@ -309,105 +426,115 @@ export const TeamManagerTab: React.FC<SharedTabProps & { team: TeamMember[] }> =
       />
 
       <div className="space-y-2.5">
-        {team.map((m, idx) => (
-          <div key={m.id} className="glass-panel rounded-xl px-4 py-3 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-full bg-slate-800 border border-blue-500/40 overflow-hidden shrink-0 flex items-center justify-center text-xs text-cyan-200">
-                {m.photoUrl || getDefaultTeamPhoto(m.name) ? (
-                  <img
-                    src={m.photoUrl || getDefaultTeamPhoto(m.name)}
-                    alt={m.name}
-                    className="w-full h-full object-cover object-top"
-                  />
-                ) : (
-                  m.name.slice(0, 2).toUpperCase()
-                )}
+        {team.map((m, idx) => {
+          const isEditing = editId === m.id;
+          return (
+            <div
+              key={m.id}
+              className={`glass-panel rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+                isEditing ? 'border border-cyan-400/70 bg-blue-500/10' : ''
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-slate-800 border border-blue-500/40 overflow-hidden shrink-0 flex items-center justify-center text-xs text-cyan-200">
+                  {m.photoUrl || getDefaultTeamPhoto(m.name) ? (
+                    <img
+                      src={m.photoUrl || getDefaultTeamPhoto(m.name)}
+                      alt={m.name}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  ) : (
+                    (m.name || 'TM').slice(0, 2).toUpperCase()
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-white truncate">{m.name}</p>
+                  <p className="text-xs text-slate-400 truncate">
+                    {m.role} · {m.published ? 'Published' : 'Hidden'}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-white truncate">{m.name}</p>
-                <p className="text-xs text-slate-400 truncate">
-                  {m.role} · {m.published ? 'Published' : 'Hidden'}
-                </p>
+              <div className="flex flex-wrap items-center gap-1.5 sm:justify-end shrink-0">
+                <button
+                  type="button"
+                  disabled={uploadingMemberId === m.id}
+                  onClick={() => {
+                    quickTargetRef.current = m;
+                    quickFileRef.current?.click();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 text-[11px] font-medium text-cyan-200 whitespace-nowrap disabled:opacity-60 cursor-pointer"
+                  title="Upload profile photo"
+                >
+                  {uploadingMemberId === m.id ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  {uploadingMemberId === m.id
+                    ? `${uploadPct}%`
+                    : m.photoUrl
+                      ? 'Replace Photo'
+                      : 'Upload Photo'}
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === 0}
+                  onClick={() => handleReorder(idx, -1)}
+                  className="p-1.5 text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                  title="Move up"
+                  aria-label={`Move ${m.name} up`}
+                >
+                  <ArrowUp className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === team.length - 1}
+                  onClick={() => handleReorder(idx, 1)}
+                  className="p-1.5 text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                  title="Move down"
+                  aria-label={`Move ${m.name} down`}
+                >
+                  <ArrowDown className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEditMember(m)}
+                  aria-label={`Edit ${m.name}`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                    isEditing
+                      ? 'border-cyan-400 bg-cyan-500/20 text-cyan-100'
+                      : 'border-slate-700 bg-slate-900/60 text-slate-200 hover:border-cyan-400/60 hover:text-cyan-200'
+                  }`}
+                  title={`Edit ${m.name}`}
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  {isEditing ? 'Editing' : 'Edit'}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await deleteEntityDoc('team', m.id, m.name);
+                      if (editId === m.id) {
+                        setEditId(null);
+                        setForm(emptyForm);
+                      }
+                      await onRefresh();
+                      notify('Team member removed.');
+                    } catch (err) {
+                      notify(formatAdminSaveError(err, 'Could not remove team member.'), 'error');
+                    }
+                  }}
+                  className="p-1.5 text-slate-400 hover:text-red-400 cursor-pointer"
+                  title="Remove"
+                  aria-label={`Remove ${m.name}`}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                disabled={uploadingMemberId === m.id}
-                onClick={() => {
-                  quickTargetRef.current = m;
-                  quickFileRef.current?.click();
-                }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 text-[11px] font-medium text-cyan-200 whitespace-nowrap disabled:opacity-60 cursor-pointer"
-                title="Upload profile photo"
-              >
-                {uploadingMemberId === m.id ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Upload className="w-3.5 h-3.5" />
-                )}
-                {uploadingMemberId === m.id ? `${uploadPct}%` : m.photoUrl ? 'Replace Photo' : 'Upload Photo'}
-              </button>
-              <button
-                type="button"
-                disabled={idx === 0}
-                onClick={() => handleReorder(idx, -1)}
-                className="p-1.5 text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
-                title="Move up"
-              >
-                <ArrowUp className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                disabled={idx === team.length - 1}
-                onClick={() => handleReorder(idx, 1)}
-                className="p-1.5 text-slate-400 hover:text-white disabled:opacity-30 cursor-pointer"
-                title="Move down"
-              >
-                <ArrowDown className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const defaults = getDefaultTeamContact(m.name);
-                  setEditId(m.id);
-                  setForm({
-                    name: m.name,
-                    role: m.role,
-                    responsibilities: m.responsibilities,
-                    bio: m.bio,
-                    photoUrl: m.photoUrl,
-                    email: m.email || defaults.email || '',
-                    phone: m.phone || defaults.phone || '',
-                    linkedinUrl: m.linkedinUrl || defaults.linkedinUrl || '',
-                    facebookUrl: m.facebookUrl || defaults.facebookUrl || '',
-                    instagramUrl: m.instagramUrl || defaults.instagramUrl || '',
-                    githubUrl: m.githubUrl,
-                    twitterUrl: m.twitterUrl,
-                    order: m.order,
-                    published: m.published,
-                  });
-                }}
-                className="p-1.5 text-slate-400 hover:text-cyan-300 cursor-pointer"
-                title="Edit"
-              >
-                <Edit3 className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await deleteEntityDoc('team', m.id, m.name);
-                  await onRefresh();
-                  notify('Team member removed.');
-                }}
-                className="p-1.5 text-slate-400 hover:text-red-400 cursor-pointer"
-                title="Remove"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

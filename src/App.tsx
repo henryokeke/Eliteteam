@@ -5,6 +5,7 @@ import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
 import { fetchPublicSiteData, type PublicSiteBundle } from './lib/cms';
 import {
+  CHRISTMAS_NEWS_ITEM,
   DEFAULT_ABOUT,
   DEFAULT_CONTACT,
   DEFAULT_HOME,
@@ -79,8 +80,17 @@ export default function App() {
     try {
       const live = await fetchPublicSiteData();
       if (live.hasDatabaseContent) {
+        const hasChristmasPost = live.news.some((n) =>
+          n.title.toLowerCase().includes('merry christmas'),
+        );
+        const mergedNews = hasChristmasPost
+          ? live.news
+          : [CHRISTMAS_NEWS_ITEM, ...live.news].sort((a, b) =>
+              b.publishedDate.localeCompare(a.publishedDate),
+            );
         setSiteData({
           ...live,
+          news: mergedNews,
           // Keep default founding team visible if database hasn't populated team yet
           team: live.team.length > 0 ? live.team : makeInitialBundle().team,
           impactMetrics:
