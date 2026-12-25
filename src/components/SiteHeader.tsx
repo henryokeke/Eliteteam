@@ -10,6 +10,7 @@ export const PRIMARY_NAV = [
 ] as const;
 
 export const MORE_NAV = [
+  { label: 'Resources', path: '/resources' },
   { label: 'Our Impact', path: '/impact' },
   { label: 'News & Updates', path: '/news' },
   { label: 'Events', path: '/events' },

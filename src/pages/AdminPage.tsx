@@ -10,6 +10,7 @@ import {
 import {
   Activity,
   Calendar,
+  CalendarCheck,
   Eye,
   EyeOff,
   FileText,
@@ -21,6 +22,7 @@ import {
   LogOut,
   Mail,
   Newspaper,
+  Send,
   Shield,
   Sparkles,
   TrendingUp,
@@ -40,8 +42,10 @@ import { ContentManagerTab } from '../components/admin/ContentManagerTab';
 import {
   ActivityLogsTab,
   ApplicationsTab,
+  EventRsvpsTab,
   FounderAccessTab,
   MessagesTab,
+  SubscribersTab,
 } from '../components/admin/InboxAndAccessTab';
 import { MediaLibraryTab } from '../components/admin/MediaLibraryTab';
 import {
@@ -96,6 +100,8 @@ type AdminTab =
   | 'events'
   | 'impact'
   | 'applications'
+  | 'rsvps'
+  | 'subscribers'
   | 'messages'
   | 'logs'
   | 'access';
@@ -118,6 +124,8 @@ const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ComponentType<{ clas
   { id: 'events', label: 'Events', icon: Calendar },
   { id: 'impact', label: 'Impact Metrics', icon: TrendingUp },
   { id: 'applications', label: 'Applications', icon: UserCheck },
+  { id: 'rsvps', label: 'Event RSVPs', icon: CalendarCheck },
+  { id: 'subscribers', label: 'Subscribers', icon: Send },
   { id: 'messages', label: 'Messages', icon: Mail },
   { id: 'logs', label: 'Activity Log', icon: Activity },
   { id: 'access', label: 'Founder Access', icon: Shield },
@@ -780,6 +788,22 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             {activeTab === 'applications' && (
               <ApplicationsTab
                 applications={bundle.applications}
+                onRefresh={refreshAll}
+                notify={notify}
+              />
+            )}
+
+            {activeTab === 'rsvps' && (
+              <EventRsvpsTab
+                rsvps={bundle.eventRsvps}
+                onRefresh={refreshAll}
+                notify={notify}
+              />
+            )}
+
+            {activeTab === 'subscribers' && (
+              <SubscribersTab
+                subscribers={bundle.subscribers}
                 onRefresh={refreshAll}
                 notify={notify}
               />

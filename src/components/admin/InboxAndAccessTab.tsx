@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Trash2, UserPlus } from 'lucide-react';
+import { Download, Trash2, UserPlus } from 'lucide-react';
 import {
   addAuthorizedAdmin,
   deleteEntityDoc,
@@ -7,6 +7,7 @@ import {
   revokeAuthorizedAdmin,
   syncMissingInvites,
   updateApplicationStatus,
+  updateEventRsvpStatus,
   updateMessageStatus,
 } from '../../lib/cms';
 import { BOOTSTRAPPED_ADMIN_EMAILS } from '../../lib/firebase';
@@ -15,8 +16,10 @@ import type {
   AdminUserRecord,
   ApplicationStatus,
   ContactMessage,
+  EventRsvp,
   MembershipApplication,
   MessageStatus,
+  Subscriber,
 } from '../../lib/types';
 import { formatTimestamp } from '../../lib/validation';
 
@@ -357,3 +360,202 @@ export const FounderAccessTab: React.FC<{
     </div>
   );
 };
+
+function escapeCsvCell(val: string): string {
+  const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+function downloadCsvFile(filename: string, headers: string[], rows: string[][]) {
+  const csv = [
+    headers.map(escapeCsvCell).join(','),
+    ...rows.map((r) => r.map(escapeCsvCell).join(',')),
+  ].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+export const EventRsvpsTab: React.FC<{
+  rsvps: EventRsvp[];
+  onRefresh: () => Promise<void>;
+  notify: (msg: string, type?: 'success' | 'error') => void;
+}> = ({ rsvps, onRefresh, notify }) => (
+  <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-xs text-slate-400">
+        Total RSVPs: <span className="text-white font-semibold tabular-nums">{rsvps.length}</span>
+      </p>
+      {rsvps.length > 0 && (
+        <button
+          type="button"
+          onClick={() =>
+            downloadCsvFile(
+              'elite-team-event-rsvps.csv',
+              ['Event', 'Date', 'Name', 'Email', 'Phone', 'Role', 'Status'],
+              rsvps.map((r) => [
+                r.eventTitle,
+                r.eventDate,
+                r.fullName,
+                r.email,
+                r.phone || '',
+                r.role,
+                r.status,
+              ]),
+            )
+          }
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700 hover:border-cyan-400/60 text-xs font-medium text-slate-200 cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          Export CSV
+        </button>
+      )}
+    </div>
+
+    {rsvps.length === 0 ? (
+      <div className="glass-panel rounded-xl p-10 text-center text-sm text-slate-400">
+        No event RSVPs received yet.
+      </div>
+    ) : (
+      <div className="space-y-3">
+        {rsvps.map((rsvp) => (
+          <div
+            key={rsvp.id}
+            className="glass-panel rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-white truncate">{rsvp.fullName}</p>
+              <p className="text-xs text-slate-400 truncate">
+                {rsvp.email} {rsvp.phone ? `· ${rsvp.phone}` : ''} ·{' '}
+                <span className="capitalize">{rsvp.role}</span>
+              </p>
+              <p className="text-xs text-cyan-300 mt-1 truncate">
+                {rsvp.eventTitle} ({rsvp.eventDate})
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <select
+                value={rsvp.status}
+                onChange={async (e) => {
+                  try {
+                    await updateEventRsvpStatus(
+                      rsvp.id,
+                      e.target.value as 'confirmed' | 'cancelled',
+                      rsvp.fullName,
+                    );
+                    await onRefresh();
+                    notify('RSVP status updated.');
+                  } catch {
+                    notify('Could not update RSVP status.', 'error');
+                  }
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-[#050a18] border border-slate-700 text-white text-xs"
+              >
+                <option value="confirmed">Confirmed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <button
+                type="button"
+                aria-label={`Delete RSVP for ${rsvp.fullName}`}
+                onClick={async () => {
+                  try {
+                    await deleteEntityDoc('eventRsvps', rsvp.id, rsvp.fullName);
+                    await onRefresh();
+                    notify('RSVP deleted.');
+                  } catch {
+                    notify('Could not delete RSVP.', 'error');
+                  }
+                }}
+                className="p-1.5 text-slate-400 hover:text-red-400 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+);
+
+export const SubscribersTab: React.FC<{
+  subscribers: Subscriber[];
+  onRefresh: () => Promise<void>;
+  notify: (msg: string, type?: 'success' | 'error') => void;
+}> = ({ subscribers, onRefresh, notify }) => (
+  <div className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-xs text-slate-400">
+        Total Subscribers:{' '}
+        <span className="text-white font-semibold tabular-nums">{subscribers.length}</span>
+      </p>
+      {subscribers.length > 0 && (
+        <button
+          type="button"
+          onClick={() =>
+            downloadCsvFile(
+              'elite-team-subscribers.csv',
+              ['Email', 'Name', 'Source', 'Joined'],
+              subscribers.map((s) => [
+                s.email,
+                s.name || '',
+                s.source,
+                formatTimestamp(s.createdAt),
+              ]),
+            )
+          }
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700 hover:border-cyan-400/60 text-xs font-medium text-slate-200 cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" />
+          Export CSV
+        </button>
+      )}
+    </div>
+
+    {subscribers.length === 0 ? (
+      <div className="glass-panel rounded-xl p-10 text-center text-sm text-slate-400">
+        No newsletter subscribers yet.
+      </div>
+    ) : (
+      <div className="space-y-2">
+        {subscribers.map((sub) => (
+          <div
+            key={sub.id}
+            className="glass-panel rounded-xl px-4 py-3 flex items-center justify-between gap-3"
+          >
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-white truncate">{sub.email}</p>
+              <p className="text-xs text-slate-400 truncate">
+                {sub.name ? `${sub.name} · ` : ''}Source: {sub.source} ·{' '}
+                {formatTimestamp(sub.createdAt)}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label={`Remove subscriber ${sub.email}`}
+              onClick={async () => {
+                try {
+                  await deleteEntityDoc('subscribers', sub.id, sub.email);
+                  await onRefresh();
+                  notify('Subscriber removed.');
+                } catch {
+                  notify('Could not remove subscriber.', 'error');
+                }
+              }}
+              className="p-1.5 text-slate-400 hover:text-red-400 shrink-0 cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+);
+

@@ -1,8 +1,9 @@
 import React from 'react';
+import { Calendar, MapPin, School } from 'lucide-react';
 import { MediaImg } from '../components/MediaImg';
 import { SdgAlignmentSection } from '../components/SdgAlignmentSection';
 import type { PublicSiteBundle } from '../lib/cms';
-import { ASSETS, OUTREACH_GALLERY } from '../lib/defaults';
+import { ASSETS, OUTREACH_GALLERY, SCHOOL_OUTREACH_VISITS } from '../lib/defaults';
 
 interface ImpactPageProps {
   data: PublicSiteBundle;
@@ -46,19 +47,19 @@ export const ImpactPage: React.FC<ImpactPageProps> = ({ data, onNavigate }) => {
       </div>
 
       {/* Metrics Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-20">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
         {impactMetrics.map((metric) => (
-          <div key={metric.id} className="glass-panel rounded-xl p-7">
+          <div key={metric.id} className="glass-panel rounded-xl p-6">
             <p className="text-xs text-slate-400 mb-2">{metric.period}</p>
             <div className="flex items-baseline gap-2 mb-2">
               <span
-                className="text-4xl font-bold text-white tabular-nums"
+                className="text-3xl sm:text-4xl font-bold text-white tabular-nums"
                 style={{ fontFamily: 'var(--font-mono)' }}
               >
                 {metric.value}
               </span>
               {metric.unit && (
-                <span className="text-sm text-cyan-300 font-medium">{metric.unit}</span>
+                <span className="text-xs text-cyan-300 font-medium">{metric.unit}</span>
               )}
             </div>
             <h2 className="text-base font-semibold text-white mb-2">{metric.label}</h2>
@@ -66,6 +67,58 @@ export const ImpactPage: React.FC<ImpactPageProps> = ({ data, onNavigate }) => {
           </div>
         ))}
       </div>
+
+      {/* Schools Visited */}
+      <section className="mb-20 border-t border-slate-800/80 pt-14">
+        <div className="mb-8">
+          <p className="text-xs font-medium text-cyan-400 mb-2">Outreach Footprint</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white">Schools Visited in Uli</h2>
+          <p className="text-sm text-slate-400 mt-1 max-w-2xl">
+            Verified secondary school visits in Uli, Anambra State where Elite Team volunteers
+            deliver hands-on computer literacy sessions.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {SCHOOL_OUTREACH_VISITS.map((school) => (
+            <article
+              key={school.id}
+              className="glass-panel rounded-xl overflow-hidden flex flex-col"
+            >
+              {school.imageUrl && (
+                <MediaImg
+                  src={school.imageUrl}
+                  alt={`${school.name} outreach session`}
+                  aspectClass="aspect-[16/9]"
+                  className="w-full h-full object-cover"
+                />
+              )}
+              <div className="p-6 flex flex-col flex-1 justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-medium text-cyan-300 mb-2">
+                    <School className="w-4 h-4 shrink-0" />
+                    <span>
+                      {school.status === 'verified' ? 'Verified School Visit' : 'Details Coming Soon'}
+                    </span>
+                  </div>
+                  <h3 className="text-xl font-semibold text-white mb-2">{school.name}</h3>
+                  <p className="text-sm text-slate-300 leading-relaxed">{school.summary}</p>
+                </div>
+                <div className="pt-4 border-t border-slate-800/70 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    {school.location}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    {school.schedule}
+                  </span>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
 
       {/* UN SDGs Alignment */}
       <SdgAlignmentSection compact />

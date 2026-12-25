@@ -30,6 +30,7 @@ export interface SiteContentHome {
   coreValues: string[];
   focusAreas: string[];
   partners: string[];
+  christmasBannerEnabled?: boolean;
   published: boolean;
   updatedAt?: Timestamp;
   updatedBy?: string;
@@ -239,3 +240,42 @@ export interface ActivityLog {
   actorEmail: string;
   createdAt?: Timestamp;
 }
+
+export type EventRsvpRole = 'student' | 'teacher' | 'volunteer' | 'guest';
+
+export interface EventRsvp {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  eventDate: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  role: EventRsvpRole;
+  status: 'confirmed' | 'cancelled';
+  createdAt?: Timestamp;
+}
+
+export interface Subscriber {
+  id: string;
+  email: string;
+  name: string;
+  source: 'footer' | 'home' | 'events';
+  createdAt?: Timestamp;
+}
+
+export interface LearningResource {
+  id: string;
+  title: string;
+  category: 'Computer Basics' | 'Productivity' | 'Online Safety' | 'Coding & Career';
+  level: 'Beginner' | 'Intermediate';
+  duration: string;
+  summary: string;
+  objectives: string[];
+  sections: {
+    heading: string;
+    points: string[];
+  }[];
+  practiceTip: string;
+}
+

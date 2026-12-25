@@ -93,7 +93,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'headline', 'subheadline', 'intro', 'missionTitle', 'missionText',
           'visionTitle', 'visionText', 'heroImageUrl', 'coreValues', 'focusAreas',
-          'partners', 'published', 'updatedAt', 'updatedBy'
+          'partners', 'christmasBannerEnabled', 'published', 'updatedAt', 'updatedBy'
         ]) &&
         isNonEmptyStr(data.headline, 1, 160) &&
         isNonEmptyStr(data.subheadline, 1, 400) &&
@@ -102,10 +102,11 @@ service cloud.firestore {
         isNonEmptyStr(data.missionText, 1, 1200) &&
         isNonEmptyStr(data.visionTitle, 1, 120) &&
         isNonEmptyStr(data.visionText, 1, 1200) &&
-        isSafeUrl(data.heroImageUrl, 500) &&
+        isSafeUrl(data.heroImageUrl, 1000) &&
         isBoundedStringList(data.coreValues, 10) &&
         isBoundedStringList(data.focusAreas, 12) &&
         isBoundedStringList(data.partners, 16) &&
+        (!('christmasBannerEnabled' in data) || data.christmasBannerEnabled is bool) &&
         data.published is bool &&
         data.updatedAt == request.time &&
         data.updatedBy == request.auth.uid;
@@ -124,7 +125,7 @@ service cloud.firestore {
         isNonEmptyStr(data.subtitle, 1, 400) &&
         isNonEmptyStr(data.overview, 1, 3000) &&
         isOptionalStr(data.story, 3000) &&
-        isSafeUrl(data.imageUrl, 500) &&
+        isSafeUrl(data.imageUrl, 1000) &&
         isBoundedStringList(data.principles, 10) &&
         data.published is bool &&
         data.updatedAt == request.time &&
@@ -192,7 +193,7 @@ service cloud.firestore {
         isNonEmptyStr(data.role, 1, 140) &&
         isOptionalStr(data.responsibilities, 600) &&
         isOptionalStr(data.bio, 2000) &&
-        isSafeUrl(data.photoUrl, 500) &&
+        isSafeUrl(data.photoUrl, 1000) &&
         (!('email' in data) || isOptionalStr(data.email, 200)) &&
         (!('phone' in data) || isOptionalStr(data.phone, 60)) &&
         (!('facebookUrl' in data) || isSafeUrl(data.facebookUrl, 300)) &&
@@ -224,8 +225,8 @@ service cloud.firestore {
         isNonEmptyStr(data.category, 1, 80) &&
         data.status in ['planning', 'in_progress', 'completed', 'archived'] &&
         data.progress is int && data.progress >= 0 && data.progress <= 100 &&
-        isSafeUrl(data.imageUrl, 500) &&
-        isSafeUrl(data.videoUrl, 500) &&
+        isSafeUrl(data.imageUrl, 1000) &&
+        isSafeUrl(data.videoUrl, 1000) &&
         isSafeUrl(data.repoUrl, 300) &&
         data.featured is bool &&
         data.published is bool &&
@@ -248,7 +249,7 @@ service cloud.firestore {
         isNonEmptyStr(data.description, 1, 4000) &&
         isNonEmptyStr(data.focusArea, 1, 100) &&
         data.status in ['active', 'upcoming', 'completed'] &&
-        isSafeUrl(data.imageUrl, 500) &&
+        isSafeUrl(data.imageUrl, 1000) &&
         data.order is int && data.order >= 0 && data.order <= 1000 &&
         data.published is bool &&
         data.createdAt is timestamp &&
@@ -269,7 +270,7 @@ service cloud.firestore {
         isNonEmptyStr(data.excerpt, 1, 400) &&
         isNonEmptyStr(data.content, 1, 12000) &&
         isNonEmptyStr(data.category, 1, 80) &&
-        isSafeUrl(data.imageUrl, 500) &&
+        isSafeUrl(data.imageUrl, 1000) &&
         isNonEmptyStr(data.authorName, 1, 120) &&
         isValidDateStr(data.publishedDate) &&
         data.status in ['draft', 'published'] &&
@@ -295,7 +296,7 @@ service cloud.firestore {
         isValidDateStr(data.eventDate) &&
         isOptionalStr(data.eventTime, 60) &&
         isNonEmptyStr(data.venue, 1, 240) &&
-        isSafeUrl(data.posterUrl, 500) &&
+        isSafeUrl(data.posterUrl, 1000) &&
         isOptionalStr(data.reportText, 5000) &&
         data.status in ['upcoming', 'past', 'draft'] &&
         data.published is bool &&
@@ -339,7 +340,7 @@ service cloud.firestore {
         data.mediaType in ['image', 'video'] &&
         isNonEmptyStr(data.mimeType, 1, 80) &&
         isNonEmptyStr(data.fileName, 1, 200) &&
-        isSafeUrl(data.url, 500) &&
+        isSafeUrl(data.url, 1000) &&
         data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 60000000 &&
         data.uploadedBy is string && data.uploadedBy.size() <= 128 &&
         isValidEmail(data.uploadedByEmail) &&
@@ -416,6 +417,34 @@ service cloud.firestore {
         isNonEmptyStr(data.summary, 1, 300) &&
         data.actorUid == request.auth.uid &&
         isValidEmail(data.actorEmail) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidEventRsvp(data) {
+      return data.keys().hasAll([
+          'eventId', 'eventTitle', 'eventDate', 'fullName', 'email', 'phone', 'role', 'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'eventId', 'eventTitle', 'eventDate', 'fullName', 'email', 'phone', 'role', 'status', 'createdAt'
+        ]) &&
+        isValidId(data.eventId) &&
+        isNonEmptyStr(data.eventTitle, 1, 180) &&
+        isValidDateStr(data.eventDate) &&
+        isNonEmptyStr(data.fullName, 2, 140) &&
+        isValidEmail(data.email) &&
+        isOptionalStr(data.phone, 40) &&
+        data.role in ['student', 'teacher', 'volunteer', 'guest'] &&
+        data.status in ['confirmed', 'cancelled'] &&
+        data.createdAt == request.time;
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(['email', 'name', 'source', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'name', 'source', 'createdAt']) &&
+        isValidEmail(data.email) &&
+        data.email == data.email.lower() &&
+        isOptionalStr(data.name, 120) &&
+        data.source in ['footer', 'home', 'events'] &&
         data.createdAt == request.time;
     }
 
@@ -574,6 +603,39 @@ service cloud.firestore {
       allow create: if isSignedIn() && isValidId(logId) && isValidActivityLog(incoming()) && isAdmin();
       allow update: if false;
       allow delete: if false;
+    }
+
+    // 14. Event RSVPs (Public create-only, strictly PII-isolated to verified admins)
+    match /eventRsvps/{rsvpId} {
+      allow get: if isValidId(rsvpId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(rsvpId) &&
+        isValidEventRsvp(incoming()) &&
+        incoming().status == 'confirmed' &&
+        incoming().createdAt == request.time;
+      allow update: if isSignedIn() && isValidId(rsvpId) && isValidEventRsvp(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().eventId == existing().eventId &&
+        incoming().eventTitle == existing().eventTitle &&
+        incoming().eventDate == existing().eventDate &&
+        incoming().fullName == existing().fullName &&
+        incoming().email == existing().email &&
+        incoming().phone == existing().phone &&
+        incoming().role == existing().role &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(rsvpId) && isAdmin();
+    }
+
+    // 15. Newsletter Subscribers (Keyed by SHA-256 email hash; public create-only, PII-isolated to verified admins)
+    match /subscribers/{subscriberId} {
+      allow get: if isValidSha256Hex(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidSha256Hex(subscriberId) &&
+        isValidSubscriber(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidSha256Hex(subscriberId) && isAdmin();
     }
   }
 }

@@ -131,7 +131,9 @@ export const HomePage: React.FC<HomePageProps> = ({ data, onNavigate }) => {
       </section>
 
       {/* Seasonal Christmas Greeting Spotlight */}
-      <ChristmasSpotlight onReadNews={() => onNavigate('/news')} />
+      {home.christmasBannerEnabled !== false && (
+        <ChristmasSpotlight onReadNews={() => onNavigate('/news')} />
+      )}
 
       {/* Mission & Vision */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 py-20 border-b border-slate-800/70">
@@ -142,14 +144,24 @@ export const HomePage: React.FC<HomePageProps> = ({ data, onNavigate }) => {
               <h2 className="text-2xl font-semibold text-white mb-4">{home.missionTitle}</h2>
               <p className="text-base text-slate-200 leading-relaxed">{home.missionText}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/initiatives')}
-              className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-cyan-300 hover:text-white transition-colors self-start cursor-pointer"
-            >
-              View active initiatives
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="mt-6 flex flex-wrap items-center gap-5">
+              <button
+                type="button"
+                onClick={() => onNavigate('/initiatives')}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-cyan-300 hover:text-white transition-colors cursor-pointer"
+              >
+                View active initiatives
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/resources')}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-cyan-300 transition-colors cursor-pointer"
+              >
+                Free student guides
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div className="glass-panel rounded-xl p-8 flex flex-col justify-between">
@@ -455,9 +467,9 @@ export const HomePage: React.FC<HomePageProps> = ({ data, onNavigate }) => {
       {/* Partners & Collaborators */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 py-16">
         <div className="text-center mb-10">
-          <h2 className="text-xl font-semibold text-white">Partners & Collaborators</h2>
+          <h2 className="text-xl font-semibold text-white">Collaboration Network</h2>
           <p className="text-sm text-slate-400 mt-1">
-            Editable partner slots managed directly inside the Founder Portal.
+            We welcome collaborations with secondary schools, student communities, and educators.
           </p>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

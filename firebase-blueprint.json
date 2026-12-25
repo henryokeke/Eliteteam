@@ -16,6 +16,7 @@
         "coreValues": { "type": "array", "description": "Up to 10 core value statements" },
         "focusAreas": { "type": "array", "description": "Up to 12 focus area titles" },
         "partners": { "type": "array", "description": "Up to 16 partner names" },
+        "christmasBannerEnabled": { "type": "boolean", "description": "Optional toggle to display or hide the seasonal Merry Christmas spotlight on the homepage." },
         "published": { "type": "boolean" },
         "updatedAt": { "type": "string", "format": "date-time" },
         "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
@@ -248,7 +249,7 @@
         "mediaType": { "type": "string", "enum": ["image", "video"] },
         "mimeType": { "type": "string", "minLength": 1, "maxLength": 80 },
         "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
-        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1000 },
         "sizeBytes": { "type": "integer" },
         "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
         "uploadedByEmail": { "type": "string", "minLength": 1, "maxLength": 200 },
@@ -329,6 +330,35 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["action", "entityType", "entityId", "summary", "actorUid", "actorEmail", "createdAt"]
+    },
+    "EventRsvp": {
+      "title": "EventRsvp",
+      "description": "Confidential event RSVP registration submitted on the Events page.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eventTitle": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "eventDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["student", "teacher", "volunteer", "guest"] },
+        "status": { "type": "string", "enum": ["confirmed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "eventTitle", "eventDate", "fullName", "email", "phone", "role", "status", "createdAt"]
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "Newsletter subscriber email keyed by SHA-256 hex digest of lowercase email.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "name": { "type": "string", "maxLength": 120 },
+        "source": { "type": "string", "enum": ["footer", "home", "events"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name", "source", "createdAt"]
     }
   },
   "firestore": {
@@ -387,6 +417,14 @@
     "/activityLogs/{logId}": {
       "schema": { "$ref": "#/entities/ActivityLog" },
       "description": "Immutable administrative activity log."
+    },
+    "/eventRsvps/{rsvpId}": {
+      "schema": { "$ref": "#/entities/EventRsvp" },
+      "description": "Confidential event RSVPs (create-only for public, admin-only read/manage)."
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/Subscriber" },
+      "description": "Newsletter subscribers keyed by email SHA-256 hash (create-only for public, admin-only read/delete)."
     }
   }
 }

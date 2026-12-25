@@ -2,6 +2,7 @@ import type {
   EventItem,
   ImpactMetric,
   Initiative,
+  LearningResource,
   NewsArticle,
   Project,
   SiteContentAbout,
@@ -129,11 +130,12 @@ export const DEFAULT_HOME: SiteContentHome = {
     'Community Development and Social Impact',
   ],
   partners: [
-    'Partner Organisation Slot 01',
-    'Secondary School Outreach Partner 02',
-    'Research Institution Slot 03',
-    'Community Collaborator Slot 04',
+    'Secondary School Outreach Hosts',
+    'University & Student Tech Clubs',
+    'Community Education Advocates',
+    'Open to New Collaborations',
   ],
+  christmasBannerEnabled: true,
   published: true,
 };
 
@@ -591,28 +593,28 @@ export const SEED_NEWS: Omit<NewsArticle, 'id' | 'createdAt' | 'updatedAt' | 'up
 
 export const SEED_EVENTS: Omit<EventItem, 'id' | 'createdAt' | 'updatedAt' | 'updatedBy'>[] = [
   {
-    title: 'Rural School Computer Literacy Outreach (Upcoming Slot)',
+    title: 'Rural School Computer Literacy Outreach',
     summary:
-      'Placeholder event entry for upcoming school visits and volunteer sessions — update date, venue, and poster in Admin.',
+      'Hands-on laptop fundamentals and digital safety coaching brought directly to partner secondary school students.',
     description:
-      'Edit venue, timing, and event poster directly inside the Events Management tab. After completion, switch status to past and publish the outreach report and photos.',
+      'Elite Team volunteers guide secondary school students through core computer literacy skills — from navigating a laptop and typing to file organization and safe internet habits. RSVP below to reserve a volunteer or observer spot.',
     eventDate: '2027-02-15',
     eventTime: '09:00 – 14:00 WAT',
-    venue: 'Partner Secondary School · Update in Admin CMS',
+    venue: 'Partner Secondary School (Final venue announced via email)',
     posterUrl: ASSETS.assemblyWide,
     reportText: '',
     status: 'upcoming',
     published: true,
   },
   {
-    title: 'Elite Team Innovation & Research Forum (Sample)',
+    title: 'Elite Team Innovation & Research Forum',
     summary:
-      'Placeholder summit bringing together student innovators, mentors, and community collaborators.',
+      'An interactive gathering bringing together student innovators, mentors, and educators to explore practical tech solutions.',
     description:
-      'Customize event agenda, venue details, and registration information through the founder admin dashboard.',
+      'Join our leadership and research teams for project demos, discussions on AI and digital inclusion, and practical pathways for young people entering technology. RSVP below to receive joining details.',
     eventDate: '2027-04-22',
     eventTime: '10:00 – 16:00 WAT',
-    venue: 'Venue Placeholder · Hybrid Session',
+    venue: 'Hybrid Session (Venue & meeting link shared with RSVPs)',
     posterUrl: ASSETS.summit,
     reportText: '',
     status: 'upcoming',
@@ -622,12 +624,30 @@ export const SEED_EVENTS: Omit<EventItem, 'id' | 'createdAt' | 'updatedAt' | 'up
 
 export const SEED_IMPACT: Omit<ImpactMetric, 'id' | 'updatedAt' | 'updatedBy'>[] = [
   {
+    label: 'Students Trained',
+    value: '200+',
+    unit: 'students',
+    context: 'Over 200 secondary school students trained across 2 schools in Uli, Anambra State.',
+    period: 'Verified Outreach',
+    order: 1,
+    published: true,
+  },
+  {
+    label: 'Schools Visited',
+    value: '02',
+    unit: 'schools in Uli',
+    context: 'Hands-on computer literacy sessions delivered directly in secondary schools in Uli, Anambra State.',
+    period: 'Anambra State',
+    order: 2,
+    published: true,
+  },
+  {
     label: 'Founding Leaders',
     value: '10',
     unit: 'leaders',
     context: 'One vision. Ten founding leaders driving executive, managerial, research, and media work.',
     period: 'Founding Cohort',
-    order: 1,
+    order: 3,
     published: true,
   },
   {
@@ -636,17 +656,40 @@ export const SEED_IMPACT: Omit<ImpactMetric, 'id' | 'updatedAt' | 'updatedBy'>[]
     unit: 'core pillars',
     context: 'Covering technology, research, AI, digital inclusion, youth leadership, cybersecurity, and social impact.',
     period: 'Current Charter',
-    order: 2,
+    order: 4,
     published: true,
   },
+];
+
+export interface SchoolVisitRecord {
+  id: string;
+  name: string;
+  location: string;
+  schedule: string;
+  status: 'verified' | 'pending_details';
+  summary: string;
+  imageUrl?: string;
+}
+
+export const SCHOOL_OUTREACH_VISITS: SchoolVisitRecord[] = [
   {
-    label: 'Rural Students Reached',
-    value: 'TBD',
-    unit: 'to be published',
-    context: 'Founders can update this with verified outreach numbers after each secondary school visit.',
-    period: 'Pending Verification',
-    order: 3,
-    published: true,
+    id: 'city-comprehensive-uli',
+    name: 'City Comprehensive Secondary School',
+    location: 'Uli, Anambra State',
+    schedule: 'Visit days: Fridays',
+    status: 'verified',
+    summary:
+      'Regular Friday computer literacy outreach sessions introducing secondary school students to laptop fundamentals, practical digital skills, and safe technology use.',
+    imageUrl: ASSETS.assemblyWide,
+  },
+  {
+    id: 'second-school-uli',
+    name: 'Second Partner School in Uli',
+    location: 'Uli, Anambra State',
+    schedule: 'Details to be published',
+    status: 'pending_details',
+    summary:
+      'Part of our 2-school outreach program in Uli that has trained over 200 students in total. The full school profile and visit schedule will be added once finalized.',
   },
 ];
 
@@ -659,3 +702,215 @@ export const AREAS_OF_INTEREST = [
   'Cybersecurity and Digital Safety',
   'Community Development and Social Impact',
 ] as const;
+
+export const LEARNING_RESOURCES: LearningResource[] = [
+  {
+    id: 'laptop-basics',
+    title: 'Getting Started With a Laptop',
+    category: 'Computer Basics',
+    level: 'Beginner',
+    duration: '15 min read',
+    summary:
+      'A clear introduction to laptop hardware, turning a computer on and off safely, using the touchpad and mouse, and organizing files into folders.',
+    objectives: [
+      'Identify the main parts of a laptop (screen, keyboard, touchpad, ports, charger).',
+      'Start up, lock, restart, and shut down a computer safely.',
+      'Create, rename, and organize files inside folders without losing your work.',
+    ],
+    sections: [
+      {
+        heading: '1. Know Your Computer Parts',
+        points: [
+          'Power button: Press once to turn on. Do not hold it down unless the computer is frozen.',
+          'Touchpad & mouse: Tap or left-click to select, double-click to open, right-click for extra options.',
+          'USB & charging ports: Insert flash drives gently and always click "Eject" before unplugging.',
+        ],
+      },
+      {
+        heading: '2. Safe Startup & Shutdown',
+        points: [
+          'Save all open documents before turning off your computer.',
+          'Use Start Menu → Power → Shut down instead of closing the lid or cutting power.',
+          'Keep liquids and dust away from the keyboard, and rest the laptop on a flat hard surface.',
+        ],
+      },
+      {
+        heading: '3. Simple File Management',
+        points: [
+          'Create a main folder named "School Work" with subfolders for each subject.',
+          'Use clear filenames like "Physics_Notes_Term1" instead of "New Document(2)".',
+          'Remember Ctrl + S (save), Ctrl + C (copy), Ctrl + V (paste), and Ctrl + Z (undo).',
+        ],
+      },
+    ],
+    practiceTip:
+      'Create a folder on the Desktop called "My First Folder", save a short note inside it, rename the file, and move it into a subfolder called "Practice".',
+  },
+  {
+    id: 'keyboard-typing',
+    title: 'Keyboarding & Typing Essentials',
+    category: 'Computer Basics',
+    level: 'Beginner',
+    duration: '12 min read',
+    summary:
+      'Learn home-row finger placement, essential shortcut keys, and simple daily habits that build fast, confident, accurate typing.',
+    objectives: [
+      'Place your fingers properly on the home row (A-S-D-F and J-K-L-;).',
+      'Use Shift, Caps Lock, Backspace, Enter, and Tab correctly.',
+      'Master everyday keyboard shortcuts that save time on school assignments.',
+    ],
+    sections: [
+      {
+        heading: '1. Home-Row Posture',
+        points: [
+          'Feel for the tiny raised bumps on the F and J keys — your index fingers rest there.',
+          'Keep wrists relaxed, back straight, and eyes on the screen rather than the keys.',
+          'Accuracy always comes before speed; speed grows naturally with steady practice.',
+        ],
+      },
+      {
+        heading: '2. Must-Know Special Keys',
+        points: [
+          'Shift + letter types one capital letter or the top symbol on a key (like @, ?, !).',
+          'Backspace erases to the left of the cursor; Delete erases to the right.',
+          'Tab indents text cleanly or jumps to the next box in an online form.',
+        ],
+      },
+      {
+        heading: '3. Top Productivity Shortcuts',
+        points: [
+          'Ctrl + A selects everything; Ctrl + F finds a word on any page or document.',
+          'Ctrl + B makes text bold; Ctrl + I italicizes; Ctrl + U underlines.',
+          'Alt + Tab switches quickly between open apps or windows.',
+        ],
+      },
+    ],
+    practiceTip:
+      'Spend 10 minutes typing a paragraph from a textbook without looking at the keyboard. Track how many typos you reduce over one week.',
+  },
+  {
+    id: 'word-docs-essentials',
+    title: 'Writing Assignments in Word & Docs',
+    category: 'Productivity',
+    level: 'Beginner',
+    duration: '15 min read',
+    summary:
+      'Format clean school essays, letters, and project reports with clear headings, bullet lists, page numbers, and safe PDF exports.',
+    objectives: [
+      'Set clean margins, readable fonts, and balanced line spacing.',
+      'Use headings, bullet lists, and tables to organize reports clearly.',
+      'Export finished assignments as PDF files for reliable sharing and printing.',
+    ],
+    sections: [
+      {
+        heading: '1. Clean Document Layout',
+        points: [
+          'Pick one clean font (such as Arial, Calibri, or Georgia) at size 11 or 12 for body text.',
+          'Use Heading styles for titles and sections so your report stays easy to read.',
+          'Keep margins balanced and align paragraphs neatly (left-aligned is easiest to scan).',
+        ],
+      },
+      {
+        heading: '2. Visual Clarity With Lists & Tables',
+        points: [
+          'Use bullet points for collections of ideas and numbered lists for step-by-step instructions.',
+          'Insert simple tables to compare data, schedules, or experiment results.',
+          'Add page numbers in the Footer before printing multi-page assignments.',
+        ],
+      },
+      {
+        heading: '3. Saving & Exporting as PDF',
+        points: [
+          'Keep your editable .docx file so you can make changes later.',
+          'Use File → Save As / Download → PDF when sending final work to teachers or employers.',
+        ],
+      },
+    ],
+    practiceTip:
+      'Write a one-page summary of your favourite school subject with a bold title, three bullet points, a small 2-column table, and export it as a PDF.',
+  },
+  {
+    id: 'spreadsheets-basics',
+    title: 'Excel & Spreadsheets Made Simple',
+    category: 'Productivity',
+    level: 'Intermediate',
+    duration: '18 min read',
+    summary:
+      'Understand rows, columns, cells, and beginner formulas like SUM and AVERAGE to track budgets, grades, and simple project data.',
+    objectives: [
+      'Navigate rows, columns, and cell references (such as A1, B3, C10).',
+      'Enter labels and numbers cleanly without mixing text into numeric columns.',
+      'Use SUM, AVERAGE, MIN, and MAX formulas to calculate results automatically.',
+    ],
+    sections: [
+      {
+        heading: '1. Rows, Columns & Cells',
+        points: [
+          'Columns are labeled with letters (A, B, C...); rows are labeled with numbers (1, 2, 3...).',
+          'Put one clear heading per column in Row 1 (e.g., Item, Quantity, Price).',
+          'Keep numbers pure (write 500 instead of "500 naira") so formulas can calculate them.',
+        ],
+      },
+      {
+        heading: '2. Four Formulas Every Student Should Know',
+        points: [
+          'Every formula starts with an equals sign (=).',
+          '=SUM(B2:B10) adds every number from cell B2 through B10.',
+          '=AVERAGE(B2:B10) finds the mean; =MAX(B2:B10) and =MIN(B2:B10) show highest and lowest values.',
+        ],
+      },
+      {
+        heading: '3. Making Data Easy to Read',
+        points: [
+          'Bold Row 1 headers and widen columns so no text is cut off or shown as ###.',
+          'Turn a neat table into a simple bar chart to visualize trends for class presentations.',
+        ],
+      },
+    ],
+    practiceTip:
+      'Create a 5-row weekly study tracker listing subjects and minutes studied each day, then use =SUM() to calculate your weekly total.',
+  },
+  {
+    id: 'internet-online-safety',
+    title: 'Internet Basics & Online Safety',
+    category: 'Online Safety',
+    level: 'Beginner',
+    duration: '14 min read',
+    summary:
+      'Stay safe while researching, emailing, and chatting online — spot scams early, build strong passwords, and protect your personal details.',
+    objectives: [
+      'Recognize phishing messages, fake giveaways, and suspicious links.',
+      'Create strong, unique passwords and keep accounts protected.',
+      'Use search engines effectively and verify information before sharing it.',
+    ],
+    sections: [
+      {
+        heading: '1. Strong Passwords & Account Protection',
+        points: [
+          'Use a long passphrase (12+ characters) mixing unrelated words, numbers, and symbols.',
+          'Never share your password, ATM PIN, or one-time verification code (OTP) with anyone.',
+          'Always log out when using a shared school computer, library laptop, or cybercafé.',
+        ],
+      },
+      {
+        heading: '2. Spotting Online Scams',
+        points: [
+          'Be skeptical of urgent messages promising "free money", prizes, or threatened account bans.',
+          'Check the sender email and link spelling carefully before clicking or downloading files.',
+          'When in doubt, ask a trusted teacher, parent, or mentor before replying.',
+        ],
+      },
+      {
+        heading: '3. Smart Research Habits',
+        points: [
+          'Search with specific keywords instead of typing full sentences.',
+          'Cross-check important facts across at least two reliable sources (schools, textbooks, reputable sites).',
+          'Never copy and paste someone else’s work — read, understand, and write in your own words.',
+        ],
+      },
+    ],
+    practiceTip:
+      'Review one password you use often and check whether it is long, unique, and free of your name, phone number, or birth year.',
+  },
+];
+

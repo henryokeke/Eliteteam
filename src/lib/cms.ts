@@ -15,6 +15,12 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
+  deleteObject,
+  getDownloadURL,
+  ref as storageRef,
+  uploadBytesResumable,
+} from 'firebase/storage';
+import {
   DEFAULT_ABOUT,
   DEFAULT_CONTACT,
   DEFAULT_HOME,
@@ -31,6 +37,7 @@ import {
   auth,
   db,
   handleFirestoreError,
+  storage,
 } from './firebase';
 import type {
   ActivityLog,
@@ -39,6 +46,8 @@ import type {
   ContactMessage,
   CustomSection,
   EventItem,
+  EventRsvp,
+  EventRsvpRole,
   ImpactMetric,
   Initiative,
   MediaAsset,
@@ -50,6 +59,7 @@ import type {
   SiteContentAbout,
   SiteContentContact,
   SiteContentHome,
+  Subscriber,
   TeamMember,
 } from './types';
 import { slugifyId } from './validation';
@@ -255,6 +265,8 @@ export interface AdminBundle {
   contactMessages: ContactMessage[];
   admins: AdminUserRecord[];
   activityLogs: ActivityLog[];
+  eventRsvps: EventRsvp[];
+  subscribers: Subscriber[];
 }
 
 export async function fetchAdminData(): Promise<AdminBundle> {
@@ -273,6 +285,8 @@ export async function fetchAdminData(): Promise<AdminBundle> {
       messagesSnap,
       adminsSnap,
       logsSnap,
+      rsvpsSnap,
+      subscribersSnap,
     ] = await Promise.all([
       getDocs(query(collection(db, 'siteContent'), limit(20))),
       getDocs(query(collection(db, 'customSections'), limit(100))),
@@ -287,6 +301,8 @@ export async function fetchAdminData(): Promise<AdminBundle> {
       getDocs(query(collection(db, 'contactMessages'), limit(200))),
       getDocs(query(collection(db, 'admins'), limit(50))),
       getDocs(query(collection(db, 'activityLogs'), orderBy('createdAt', 'desc'), limit(100))),
+      getDocs(query(collection(db, 'eventRsvps'), limit(300))).catch(() => ({ docs: [] })),
+      getDocs(query(collection(db, 'subscribers'), limit(500))).catch(() => ({ docs: [] })),
     ]);
 
     let home = DEFAULT_HOME;
@@ -353,6 +369,18 @@ export async function fetchAdminData(): Promise<AdminBundle> {
         id: d.id,
         ...(d.data() as Omit<ActivityLog, 'id'>),
       })),
+      eventRsvps: sortByCreatedDesc(
+        rsvpsSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<EventRsvp, 'id'>),
+        })),
+      ),
+      subscribers: sortByCreatedDesc(
+        subscribersSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<Subscriber, 'id'>),
+        })),
+      ),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'admin-bundle');
@@ -817,6 +845,78 @@ export async function updateMessageStatus(id: string, status: MessageStatus, sub
   }
 }
 
+export async function submitEventRsvp(payload: {
+  eventId: string;
+  eventTitle: string;
+  eventDate: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  role: EventRsvpRole;
+}) {
+  const safeEventId = payload.eventId.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 128) || 'event';
+  const id = slugifyId(`rsvp-${payload.fullName}`);
+  try {
+    await setDoc(doc(db, 'eventRsvps', id), {
+      eventId: safeEventId,
+      eventTitle: payload.eventTitle.trim().slice(0, 180),
+      eventDate: payload.eventDate.trim().slice(0, 10),
+      fullName: payload.fullName.trim().slice(0, 140),
+      email: payload.email.trim().toLowerCase().slice(0, 200),
+      phone: payload.phone.trim().slice(0, 40),
+      role: payload.role,
+      status: 'confirmed',
+      createdAt: serverTimestamp(),
+    });
+    return id;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `eventRsvps/${id}`);
+  }
+}
+
+export async function updateEventRsvpStatus(
+  id: string,
+  status: 'confirmed' | 'cancelled',
+  attendeeName: string,
+) {
+  try {
+    await updateDoc(doc(db, 'eventRsvps', id), { status });
+    await logAdminActivity('status_change', 'eventRsvps', id, `Set RSVP for ${attendeeName} to ${status}.`);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `eventRsvps/${id}`);
+  }
+}
+
+export async function submitNewsletterSubscriber(
+  email: string,
+  name = '',
+  source: 'footer' | 'home' | 'events' = 'footer',
+): Promise<'subscribed' | 'already_subscribed'> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !/^[^@/\s]+@[^@/\s]+\.[^@/\s]+$/.test(cleanEmail) || cleanEmail.length > 200) {
+    throw new Error('Please enter a valid email address.');
+  }
+  const subscriberId = await hashEmailForInvite(cleanEmail);
+  try {
+    await setDoc(doc(db, 'subscribers', subscriberId), {
+      email: cleanEmail,
+      name: name.trim().slice(0, 120),
+      source,
+      createdAt: serverTimestamp(),
+    });
+    return 'subscribed';
+  } catch (error) {
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code)
+        : '';
+    if (code === 'permission-denied' || code === 'already-exists') {
+      return 'already_subscribed';
+    }
+    handleFirestoreError(error, OperationType.CREATE, `subscribers/${subscriberId}`);
+  }
+}
+
 export async function addAuthorizedAdmin(email: string, displayName: string) {
   const user = auth.currentUser;
   if (!user) throw new Error('Unauthorized');
@@ -919,6 +1019,10 @@ export async function syncMissingInvites(admins: AdminUserRecord[]): Promise<num
   }
 }
 
+const ALLOWED_UPLOAD_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'video/mp4']);
+const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 55 * 1024 * 1024;
+
 export async function uploadMediaFile(
   file: File,
   onProgress: (percent: number) => void,
@@ -931,40 +1035,123 @@ export async function uploadMediaFile(
 }> {
   const user = auth.currentUser;
   if (!user) throw new Error('Please sign in to upload media.');
-  const token = await user.getIdToken();
 
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/media/upload');
-    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+  const mimeType = file.type || '';
+  if (!ALLOWED_UPLOAD_MIMES.has(mimeType)) {
+    throw new Error('Only JPEG, PNG, WebP images or MP4 videos are supported.');
+  }
+  const mediaType: 'image' | 'video' = mimeType.startsWith('video/') ? 'video' : 'image';
+  const maxBytes = mediaType === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+  if (file.size > maxBytes) {
+    throw new Error(
+      mediaType === 'video'
+        ? 'Video must be 55 MB or smaller.'
+        : 'Image must be 12 MB or smaller.',
+    );
+  }
 
-    xhr.upload.addEventListener('progress', (event) => {
-      if (event.lengthComputable) {
-        onProgress(Math.round((event.loaded / event.total) * 100));
-      }
+  const ext = (file.name.split('.').pop() || (mediaType === 'video' ? 'mp4' : 'jpg'))
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 8);
+  const safeBase = file.name
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60) || 'asset';
+  const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeBase}.${ext}`;
+  const objectPath = `media/${uniqueName}`;
+
+  try {
+    const fileRef = storageRef(storage, objectPath);
+    const url = await new Promise<string>((resolve, reject) => {
+      const task = uploadBytesResumable(fileRef, file, {
+        contentType: mimeType,
+        cacheControl: 'public,max-age=31536000',
+      });
+      task.on(
+        'state_changed',
+        (snapshot) => {
+          if (snapshot.totalBytes > 0) {
+            onProgress(Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100));
+          }
+        },
+        (err) => reject(err),
+        async () => {
+          try {
+            resolve(await getDownloadURL(task.snapshot.ref));
+          } catch (e) {
+            reject(e);
+          }
+        },
+      );
     });
 
-    xhr.addEventListener('load', () => {
+    return {
+      fileName: objectPath.slice(0, 200),
+      url: url.slice(0, 1000),
+      mimeType,
+      mediaType,
+      sizeBytes: file.size,
+    };
+  } catch (storageErr) {
+    const storageCode =
+      typeof storageErr === 'object' && storageErr !== null && 'code' in storageErr
+        ? String((storageErr as { code?: unknown }).code)
+        : '';
+
+    // Fallback to local Express upload route when running inside AI Studio dev server
+    if (
+      storageCode === 'storage/unauthorized' ||
+      storageCode === 'storage/unknown' ||
+      storageCode === 'storage/bucket-not-found' ||
+      storageCode === 'storage/project-not-found'
+    ) {
       try {
-        const body = JSON.parse(xhr.responseText || '{}');
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(body);
-        } else {
-          reject(new Error(body.error || 'Upload failed.'));
-        }
+        const token = await user.getIdToken();
+        const serverResult = await new Promise<{
+          fileName: string;
+          url: string;
+          mimeType: string;
+          mediaType: 'image' | 'video';
+          sizeBytes: number;
+        }>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', '/api/media/upload');
+          xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+          xhr.upload.addEventListener('progress', (event) => {
+            if (event.lengthComputable) {
+              onProgress(Math.round((event.loaded / event.total) * 100));
+            }
+          });
+          xhr.addEventListener('load', () => {
+            try {
+              const body = JSON.parse(xhr.responseText || '{}');
+              if (xhr.status >= 200 && xhr.status < 300) {
+                resolve(body);
+              } else {
+                reject(new Error(body.error || 'Upload failed.'));
+              }
+            } catch {
+              reject(new Error('Server upload route unavailable.'));
+            }
+          });
+          xhr.addEventListener('error', () => reject(new Error('Network error.')));
+          const formData = new FormData();
+          formData.append('file', file);
+          xhr.send(formData);
+        });
+        return serverResult;
       } catch {
-        reject(new Error('Invalid server response during upload.'));
+        throw new Error(
+          'Firebase Storage upload is not enabled or authorized yet. In Firebase Console, open Storage → Get started and publish rules allowing verified admins to write to /media/.',
+        );
       }
-    });
+    }
 
-    xhr.addEventListener('error', () => {
-      reject(new Error('Network error while uploading media file.'));
-    });
-
-    const formData = new FormData();
-    formData.append('file', file);
-    xhr.send(formData);
-  });
+    throw storageErr instanceof Error ? storageErr : new Error('Media upload failed.');
+  }
 }
 
 export async function saveMediaAssetRecord(
@@ -1008,7 +1195,13 @@ export async function saveMediaAssetRecord(
 export async function deleteMediaAsset(asset: MediaAsset): Promise<void> {
   const user = auth.currentUser;
   if (!user) throw new Error('Unauthorized');
-  if (asset.url.startsWith('/api/uploads/')) {
+  if (asset.url.includes('firebasestorage.googleapis.com')) {
+    try {
+      await deleteObject(storageRef(storage, asset.fileName));
+    } catch (err) {
+      console.warn('Firebase Storage delete skipped:', err);
+    }
+  } else if (asset.url.startsWith('/api/uploads/')) {
     const token = await user.getIdToken();
     const res = await fetch(`/api/media/${encodeURIComponent(asset.fileName)}`, {
       method: 'DELETE',

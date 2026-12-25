@@ -27,6 +27,7 @@ import { InitiativesPage } from './pages/InitiativesPage';
 import { JoinPage } from './pages/JoinPage';
 import { NewsPage } from './pages/NewsPage';
 import { ProjectsPage } from './pages/ProjectsPage';
+import { ResourcesPage } from './pages/ResourcesPage';
 import { TeamPage } from './pages/TeamPage';
 
 function makeInitialBundle(): PublicSiteBundle {
@@ -88,15 +89,52 @@ export default function App() {
           : [CHRISTMAS_NEWS_ITEM, ...live.news].sort((a, b) =>
               b.publishedDate.localeCompare(a.publishedDate),
             );
+        const defaults = makeInitialBundle();
+        const cleanedMetrics =
+          live.impactMetrics.length > 0
+            ? live.impactMetrics
+                .map((m) =>
+                  m.value.trim().toUpperCase() === 'TBD'
+                    ? {
+                        ...m,
+                        label: 'Students Trained',
+                        value: '200+',
+                        unit: 'students',
+                        context:
+                          'Over 200 secondary school students trained across 2 schools in Uli, Anambra State.',
+                        period: 'Verified Outreach',
+                        order: 1,
+                      }
+                    : m,
+                )
+                .sort((a, b) => a.order - b.order)
+            : defaults.impactMetrics;
+        const hasSchoolsMetric = cleanedMetrics.some((m) =>
+          m.label.toLowerCase().includes('school'),
+        );
+        const mergedMetrics = hasSchoolsMetric
+          ? cleanedMetrics
+          : [
+              {
+                id: 'verified-schools-visited',
+                label: 'Schools Visited',
+                value: '02',
+                unit: 'schools in Uli',
+                context:
+                  'Hands-on computer literacy sessions delivered directly in secondary schools in Uli, Anambra State.',
+                period: 'Anambra State',
+                order: 2,
+                published: true,
+              },
+              ...cleanedMetrics,
+            ].sort((a, b) => a.order - b.order);
+
         setSiteData({
           ...live,
           news: mergedNews,
           // Keep default founding team visible if database hasn't populated team yet
-          team: live.team.length > 0 ? live.team : makeInitialBundle().team,
-          impactMetrics:
-            live.impactMetrics.length > 0
-              ? live.impactMetrics
-              : makeInitialBundle().impactMetrics,
+          team: live.team.length > 0 ? live.team : defaults.team,
+          impactMetrics: mergedMetrics,
         });
       }
     } catch {
@@ -149,6 +187,9 @@ export default function App() {
       break;
     case '/events':
       pageContent = <EventsPage data={siteData} />;
+      break;
+    case '/resources':
+      pageContent = <ResourcesPage />;
       break;
     case '/join':
       pageContent = <JoinPage />;

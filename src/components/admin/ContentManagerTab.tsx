@@ -69,6 +69,7 @@ export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({
         coreValues: home.coreValues.filter((v) => v.trim()).slice(0, 10),
         focusAreas: home.focusAreas.filter((v) => v.trim()).slice(0, 12),
         partners: home.partners.filter((v) => v.trim()).slice(0, 16),
+        christmasBannerEnabled: home.christmasBannerEnabled !== false,
         published: home.published,
       });
       await onRefresh();
@@ -308,15 +309,27 @@ export const ContentManagerTab: React.FC<ContentManagerTabProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-2">
-            <label className="inline-flex items-center gap-2 text-xs text-slate-300">
-              <input
-                type="checkbox"
-                checked={home.published}
-                onChange={(e) => setHome({ ...home, published: e.target.checked })}
-              />
-              Published on live website
-            </label>
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-5">
+              <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={home.published}
+                  onChange={(e) => setHome({ ...home, published: e.target.checked })}
+                />
+                Published on live website
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs text-rose-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={home.christmasBannerEnabled !== false}
+                  onChange={(e) =>
+                    setHome({ ...home, christmasBannerEnabled: e.target.checked })
+                  }
+                />
+                Show Merry Christmas spotlight banner
+              </label>
+            </div>
             <button
               type="submit"
               disabled={saving}
