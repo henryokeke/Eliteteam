@@ -236,6 +236,11 @@ export const FOUNDER_CONTACT_DEFAULTS: Record<
     phone: '08033185512',
     instagramUrl: 'https://www.instagram.com/mary_joan1816?fqnt=NGd6a2tpc2IyaGMy',
   },
+  'ikechukwu chisom victor': {
+    email: 'chisomvictorcv@gmail.com',
+    phone: '08148682651',
+    facebookUrl: 'https://www.facebook.com/share/1HbQUrFwDC/',
+  },
   'godson chukwuebuka': {
     email: 'godsonprinceekwensi@gmail.com',
     phone: '08100007296',
@@ -387,7 +392,11 @@ export const SEED_TEAM: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt' | 'upd
     responsibilities: 'Public research support, technical analysis, and documentation of community findings.',
     bio: 'Senior Research Assistant at Elite Team. Edit biography or upload a custom photo anytime in the Admin Team Management panel.',
     photoUrl: FOUNDER_PORTRAITS['ikechukwu chisom victor'],
+    email: 'chisomvictorcv@gmail.com',
+    phone: '08148682651',
     linkedinUrl: '',
+    facebookUrl: 'https://www.facebook.com/share/1HbQUrFwDC/',
+    instagramUrl: '',
     githubUrl: '',
     twitterUrl: '',
     order: 9,
@@ -636,7 +645,8 @@ export const SEED_IMPACT: Omit<ImpactMetric, 'id' | 'updatedAt' | 'updatedBy'>[]
     label: 'Schools Visited',
     value: '02',
     unit: 'schools in Uli',
-    context: 'Hands-on computer literacy sessions delivered directly in secondary schools in Uli, Anambra State.',
+    context:
+      "City Comprehensive Secondary School and God's Glory Comprehensive Secondary School in Uli, Anambra State.",
     period: 'Anambra State',
     order: 2,
     published: true,
@@ -665,7 +675,7 @@ export interface SchoolVisitRecord {
   id: string;
   name: string;
   location: string;
-  schedule: string;
+  schedule?: string;
   status: 'verified' | 'pending_details';
   summary: string;
   imageUrl?: string;
@@ -683,13 +693,12 @@ export const SCHOOL_OUTREACH_VISITS: SchoolVisitRecord[] = [
     imageUrl: ASSETS.assemblyWide,
   },
   {
-    id: 'second-school-uli',
-    name: 'Second Partner School in Uli',
+    id: 'gods-glory-comprehensive-uli',
+    name: "God's Glory Comprehensive Secondary School",
     location: 'Uli, Anambra State',
-    schedule: 'Details to be published',
-    status: 'pending_details',
+    status: 'verified',
     summary:
-      'Part of our 2-school outreach program in Uli that has trained over 200 students in total. The full school profile and visit schedule will be added once finalized.',
+      'Partner secondary school outreach in Uli equipping students with practical computer literacy foundations and guided exposure to digital tools.',
   },
 ];
 

@@ -85,13 +85,22 @@ export const ImpactPage: React.FC<ImpactPageProps> = ({ data, onNavigate }) => {
               key={school.id}
               className="glass-panel rounded-xl overflow-hidden flex flex-col"
             >
-              {school.imageUrl && (
+              {school.imageUrl ? (
                 <MediaImg
                   src={school.imageUrl}
                   alt={`${school.name} outreach session`}
                   aspectClass="aspect-[16/9]"
                   className="w-full h-full object-cover"
                 />
+              ) : (
+                <div className="aspect-[16/9] w-full bg-gradient-to-br from-slate-900 via-[#0c1a36] to-slate-950 border-b border-slate-800/70 flex flex-col items-center justify-center gap-3 px-6 text-center">
+                  <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/25 flex items-center justify-center text-cyan-300">
+                    <School className="w-7 h-7" />
+                  </div>
+                  <p className="text-xs font-medium tracking-wide text-slate-400">
+                    {school.location}
+                  </p>
+                </div>
               )}
               <div className="p-6 flex flex-col flex-1 justify-between gap-4">
                 <div>
@@ -109,10 +118,12 @@ export const ImpactPage: React.FC<ImpactPageProps> = ({ data, onNavigate }) => {
                     <MapPin className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                     {school.location}
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                    {school.schedule}
-                  </span>
+                  {school.schedule && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      {school.schedule}
+                    </span>
+                  )}
                 </div>
               </div>
             </article>

@@ -121,7 +121,7 @@ export default function App() {
                 value: '02',
                 unit: 'schools in Uli',
                 context:
-                  'Hands-on computer literacy sessions delivered directly in secondary schools in Uli, Anambra State.',
+                  "City Comprehensive Secondary School and God's Glory Comprehensive Secondary School in Uli, Anambra State.",
                 period: 'Anambra State',
                 order: 2,
                 published: true,
